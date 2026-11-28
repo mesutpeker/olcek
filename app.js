@@ -1,6 +1,6 @@
 import { LEVELS, LEVEL_IDS, DEFAULT_LEVEL, levelOf, isLevel, levelIndex, pointsText } from './levels.js';
 import * as core from './core.js';
-import { format, displayed, parseDelimited, parseGrade, studentsFromRows, validShape, criterionValue, parseEokul } from './core.js';
+import { format, displayed, parseDelimited, parseGrade, studentsFromRows, validShape, criterionValue, parseEokul, eokulFromCells } from './core.js';
 import { buildReportHTML, reportIssues } from './reports.js';
 import { reportModels } from './layout.js';
 import { createWorkbook, importWorkbook } from './xlsx.js';
@@ -8,7 +8,7 @@ import { createWorkbook, importWorkbook } from './xlsx.js';
 const $ = id => document.getElementById(id);
 export const escapeHTML = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const esc = escapeHTML;
-const KEY = 'olcek-v2', OLD_KEY = 'olcek-workspace-v1', EOKUL_KEY = 'olcek-eokul-columns', MAX_STUDENTS = 500, MAX_CLASSES = 60;
+const KEY = 'olcek-v2', OLD_KEY = 'olcek-workspace-v1', EOKUL_KEY = 'olcek-eokul-columns-v2', MAX_STUDENTS = 500, MAX_CLASSES = 60;
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 const today = () => new Date().toLocaleDateString('sv-SE');
 const schoolYear = () => { const d = new Date(), y = d.getFullYear(); return d.getMonth() >= 7 ? `${y}–${y + 1}` : `${y - 1}–${y}`; };
@@ -52,7 +52,7 @@ export function parseWorkspace(saved) {
 // starts empty and nothing is kept in the browser. Earlier saved work is removed.
 function loadWorkspace() {
   // Also the keys of the earlier versions published at mesutpeker.com/olcek.
-  for (const key of [KEY, OLD_KEY, 'olcek_app_data_v2', 'olcek_app_data_v1']) { try { localStorage.removeItem(key); sessionStorage.removeItem(key); } catch {} }
+  for (const key of [KEY, OLD_KEY, 'olcek_app_data_v2', 'olcek_app_data_v1', 'olcek-eokul-columns']) { try { localStorage.removeItem(key); sessionStorage.removeItem(key); } catch {} }
   const c = newClass();
   return { version: 2, profile: cleanProfile({}), activeId: c.id, classes: [c] };
 }
@@ -83,6 +83,26 @@ const hasWork = () => ws.classes.some(c => c.students.some(s => !isBlank(s)));
 // Nothing is stored; refresh the parts that summarise the work.
 function save() { renderSteps(); }
 
+// ---------- Backup status: the work is lost when the page closes, so show whether it is backed up ----------
+let backupState = null, backupTime = '';
+const workJSON = () => JSON.stringify({ profile: ws.profile, classes: ws.classes });
+function renderBackup() {
+  const button = $('backup-top'), work = hasWork();
+  button.hidden = !work;
+  if (work) {
+    const saved = backupState === workJSON();
+    button.classList.toggle('saved', saved);
+    button.innerHTML = saved ? `✓ Yedek güncel${backupTime ? ` · ${backupTime}` : ''}` : `<span>${backupState ? 'Son yedekten sonra değişiklik var' : 'Yedek alınmadı'}</span><b>Yedek indir</b>`;
+    button.title = 'Bütün sınıfları içeren yedek dosyasını indirir; 1. adımdaki “yedek dosyasını açın” bağlantısıyla geri yüklenir.';
+  }
+  $('topbar').hidden = $('class-picker').hidden && button.hidden;
+}
+function downloadBackup() {
+  download(new Blob([JSON.stringify(ws, null, 2)], { type: 'application/json' }), `olcek-yedek-${today()}.json`);
+  backupState = workJSON(); backupTime = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  renderBackup(); toast('Yedek indirildi. Devam etmek için 1. adımdaki “yedek dosyasını açın” bağlantısını kullanın.');
+}
+
 // ---------- Toast with undo ----------
 function toast(message, action) {
   const el = $('toast');
@@ -105,8 +125,8 @@ function statusHTML(s, entry, p) {
     case 'exact': return `<span class="chip ok" title="Excel’de aynı not çıkar">✓</span>`;
     case 'rounded': return `<span class="chip ok" title="Excel hesabı ${format(st.result)}; çizelgede ${displayed(st.result)} görünür">✓ <small>${format(st.result)}</small></span>`;
     case 'manual': return `<span class="chip manual" title="Not, girilen kriter puanlarından hesaplandı">✎ Kriterlerden</span>`;
-    case 'accepted': return `<span class="chip soft" title="Girilen ${format(st.target)}; Excel sonucu ${format(st.result)} onaylandı">Excel ${format(st.result)} ✓</span>`;
-    case 'pending': return `<button class="chip warn" data-accept="${p}" title="${esc(st.belowMin ? `Ölçeklerle en düşük ${format(st.min)} üretilebilir. Görevi yapmayan öğrencinin notunu boş bırakın.` : `Girilen ${format(st.target)} tam üretilemiyor.`)} Onaylamak için tıklayın.">Excel ${format(st.result)} · Onayla</button>`;
+    case 'accepted': return `<span class="chip soft" title="Girilen ${format(st.target)}; çıktıya ${format(st.result)} yazılacak (onaylandı). Değiştirmek için notu yeniden yazın.">Çıktıda ${format(st.result)} ✓</span>`;
+    case 'pending': return `<button class="chip warn" data-accept="${p}" title="${esc(`${st.belowMin ? `Ölçeklerle en düşük ${format(st.min)} üretilebilir; görevi yapmayan öğrencinin notunu boş bırakın.` : `Girilen ${format(st.target)} ölçeklerle tam üretilemiyor.`} Onaylarsanız çıktıya ${format(st.result)} yazılır.`)}">Çıktıda ${format(st.result)} · Onayla</button>`;
     default: return '';
   }
 }
@@ -119,13 +139,16 @@ function renderSteps() {
   const listed = students().map((s, i) => [s, i]).filter(([s]) => !isBlank(s));
   const missing = [!cls().name.trim() && 'sınıf adı', !p.school.trim() && 'okul adı', !p.teacher.trim() && 'öğretmen adı'].filter(Boolean);
   const graded = listed.filter(([s, i]) => [1, 2].some(q => evaluations[i]?.[q - 1]?.data) && ![1, 2].some(q => needsWork(gradeStatus(s, evaluations[i][q - 1], q).kind))).length;
+  const mismatch = levelMismatch(), ready = graded && !issues.length && !blocked();
   const info = [
-    { text: missing.length ? `Eksik: ${missing.join(', ')}` : `${level().name} · ${cls().name.trim()} · ${p.school}`, state: missing.length ? 'todo' : 'done' },
+    { text: missing.length ? `Eksik: ${missing.join(', ')}` : mismatch ? 'Sınıf adı ile düzey uyuşmuyor' : `${level().name} · ${cls().name.trim()} · ${p.school}`, state: missing.length ? 'todo' : mismatch ? 'warn' : 'done' },
     { text: listed.length ? `${listed.length} öğrenci` : 'Liste boş', state: listed.length ? 'done' : 'todo' },
-    { text: !listed.length ? 'Önce öğrenci ekleyin' : issues.length ? `${issues.length} not kontrol bekliyor` : graded ? `${graded} öğrenci hazır` : 'Notları girin', state: !listed.length ? 'idle' : issues.length ? 'warn' : graded ? 'done' : 'todo' },
-    { text: !graded ? 'Notlardan sonra' : issues.length ? 'Önce uyarıları giderin' : 'Hazır', state: graded && !issues.length ? 'done' : 'idle' },
+    { text: !listed.length ? 'Önce öğrenci ekleyin' : issues.length ? `${issues.length} madde kontrol bekliyor` : graded ? `${graded} öğrenci hazır` : 'Notları girin', state: !listed.length ? 'idle' : issues.length ? 'warn' : graded ? 'done' : 'todo' },
+    { text: !graded ? 'Notlardan sonra' : ready ? 'Hazır' : 'Önce uyarıları giderin', state: ready ? 'done' : 'idle' },
   ];
-  $('stepper').innerHTML = STEPS.map((title, i) => `<li><button class="step ${info[i].state}${step === i + 1 ? ' current' : ''}" data-step="${i + 1}" ${step === i + 1 ? 'aria-current="step"' : ''}><span class="step-n">${info[i].state === 'done' && step !== i + 1 ? '✓' : i + 1}</span><span class="step-t"><b>${title}</b><small>${esc(info[i].text)}</small></span></button></li>`).join('');
+  $('stepper').innerHTML = STEPS.map((title, i) => `<li><button class="step ${info[i].state}${step === i + 1 ? ' current' : ''}" data-step="${i + 1}" title="${esc(`${title}: ${info[i].text}`)}" ${step === i + 1 ? 'aria-current="step"' : ''}><span class="step-n">${info[i].state === 'done' && step !== i + 1 ? '✓' : i + 1}</span><span class="step-t"><b>${title}</b><small>${esc(info[i].text)}</small></span></button></li>`).join('');
+  $('level-warn').textContent = mismatch; $('level-warn').hidden = !mismatch;
+  renderBackup();
   $('step-prev').hidden = step === 1;
   $('step-next').hidden = step === STEPS.length;
   $('step-next').textContent = step < STEPS.length ? `İleri: ${STEPS[step]} →` : '';
@@ -164,13 +187,16 @@ function renderSheet() {
   body.classList.toggle('is-rubric', Boolean(r));
   if (!r) {
     $('sheet-title').textContent = `${classLabel()} · Performans notları`;
-    $('sheet-desc').textContent = 'Her öğrencinin 1. ve 2. performans notunu yazın. Satırdaki “Ölçekler” bağlantısı öğrencinin bütün kriterlerini açar.';
+    $('sheet-desc').textContent = 'Her öğrencinin 1. ve 2. performans notunu yazın. Satırdaki “Kriterler” bağlantısı öğrencinin bütün kriter puanlarını açar.';
     renderGrades();
   } else {
     const share = `%${r.weight}’${r.weight === 25 ? 'i' : 'ü'}`, scaled = level().performances[r.performance].column === 'normalized';
     const part = `${r.performance}. performansın ${share}${scaled ? ' (100’lük karşılığı)' : ''}`;
     $('sheet-title').textContent = `${classLabel()} · ${r.name}`;
-    $('sheet-desc').textContent = `${r.criteria.length} kriter · geçerli puanlar ${[...new Set(r.criteria.map(c => pointsText(c)))].join(' / ')} · toplam ${r.min}–${r.max} · ${part}. Gri puanlar nottan otomatik dağıtıldı; bir puanı değiştirdiğinizde not kriterlerden hesaplanır.`;
+    // Point ranges per level (11th grade) differ between 16- and 18-point criteria; list each set once.
+    const bandSets = [...new Map(r.criteria.filter(c => c.ranges).map(c => [JSON.stringify(c.ranges), c])).values()];
+    const points = bandSets.length ? `düzey aralıkları ${bandSets.map(c => `${c.points.at(-1)} puanlık ölçütlerde ${c.ranges.map(([a, b]) => `${a}–${b}`).join(' · ')}`).join('; ')}` : `geçerli puanlar ${[...new Set(r.criteria.map(c => pointsText(c)))].join(' / ')}`;
+    $('sheet-desc').textContent = `${r.criteria.length} kriter · ${points} · toplam ${r.min}–${r.max} · ${part}. Gri puanlar nottan otomatik dağıtıldı; bir puanı değiştirdiğinizde not kriterlerden hesaplanır.`;
     renderRubric(r);
   }
   renderFoot();
@@ -181,9 +207,10 @@ function renderFoot() {
     students().forEach((s, i) => { const st = gradeStatus(s, evaluations[i][p - 1], p); if (s.name.trim() && st.result !== undefined && !needsWork(st.kind)) v.push(displayed(st.result)); });
     return v.length ? format(Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10) : '—';
   };
-  const legend = rubricById(sheet)
-    ? ''
-    : '<span><span class="chip ok">✓</span> Excel aynı notu verir</span><span><span class="chip manual">✎ Kriterlerden</span> kriterlerden hesaplandı</span><span class="hint-k">Excel’den sütun yapıştırılabilir · <kbd>Enter</kbd> alt satıra geçer</span>';
+  const r = rubricById(sheet);
+  const legend = r
+    ? `<span><span class="sw auto"></span> Nottan otomatik dağıtıldı</span><span><span class="sw man"></span> Elle girildi</span><span><span class="sw empty"></span> Boş</span>${r.criteria.some(c => c.ranges) ? r.levels.map((name, m) => `<span><span class="sw lvl" data-level="${m}"></span> ${esc(name)}</span>`).join('') : ''}<span class="hint-k">Rakam yazınca sonraki kritere geçer · Excel’den blok yapıştırılabilir</span>`
+    : '<span><span class="chip ok">✓</span> Excel aynı notu verir</span><span><span class="chip manual">✎ Kriterlerden</span> kriterlerden hesaplandı (↺ notu yazmaya döner)</span><span class="hint-k">Excel’den sütun yapıştırılabilir · <kbd>Enter</kbd> alt satıra geçer</span>';
   $('sheet-foot').innerHTML = `<div class="legend">${legend}</div><div class="avgs">Sınıf ortalaması <b class="p1">1. P: ${avg(1)}</b><b class="p2">2. P: ${avg(2)}</b></div>`;
 }
 
@@ -191,7 +218,7 @@ function renderFoot() {
 function gradeRow(s, i) {
   const label = { no: 'öğrenci numarası', name: 'adı ve soyadı', p1: '1. performans notu', p2: '2. performans notu' };
   const input = k => `<input data-field="${k}" value="${esc(s[k])}" aria-label="${i + 1}. satır ${label[k]}" ${k === 'no' ? 'maxlength="30" inputmode="numeric" placeholder="No"' : k === 'name' ? 'maxlength="150" placeholder="Adı ve soyadı"' : 'maxlength="6" inputmode="decimal" placeholder="—" autocomplete="off"'}>`;
-  return `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no">${input('no')}</td><td class="c-name">${input('name')}</td>${[1, 2].map(p => `<td class="c-grade p${p}" data-label="${p}. Performans"><div class="grade-cell">${input(`p${p}`)}<span class="status" data-status="${p}"></span></div></td>`).join('')}<td class="c-act"><button class="btn link" data-open>Ölçekler</button><button class="btn icon subtle" data-remove aria-label="${i + 1}. satırı sil" title="Sil">×</button></td></tr>`;
+  return `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no">${input('no')}</td><td class="c-name">${input('name')}</td>${[1, 2].map(p => `<td class="c-grade p${p}" data-label="${p}. Performans"><div class="grade-cell">${input(`p${p}`)}<span class="status" data-status="${p}"></span></div></td>`).join('')}<td class="c-act"><button class="btn link" data-open title="Öğrencinin yedi ölçekteki bütün kriter puanlarını açar">Kriterler</button><button class="btn icon subtle" data-remove aria-label="${i + 1}. satırı sil" title="Sil">×</button></td></tr>`;
 }
 const emptyState = () => `<div class="empty-state"><h2>${cls().name.trim() ? `${esc(cls().name.trim())} sınıfında henüz öğrenci yok` : 'Henüz öğrenci yok'}</h2><p>Önce 2. adımda öğrenci listesini e-Okul’dan aktarın.</p><div><button class="btn primary" data-empty="eokul">← Öğrenci listesine git</button><button class="btn" data-empty="add">Tek tek ekle</button></div></div>`;
 function renderGrades() {
@@ -208,16 +235,22 @@ function updateRow(i) {
     const input = row.querySelector(`[data-field="p${p}"]`), st = gradeStatus(s, evaluations[i][p - 1], p);
     if (document.activeElement !== input && input.value !== s[`p${p}`]) input.value = s[`p${p}`];
     input.setAttribute('aria-invalid', st.kind === 'error');
+    // A grade computed from typed criterion scores cannot be overwritten by a stray key:
+    // the ↺ button beside it returns to typing the grade (undoable).
+    const manual = Boolean(s[`manual${p}`]);
+    input.readOnly = manual;
+    input.title = manual ? 'Bu not kriter puanlarından hesaplanıyor. Notu kendiniz yazmak için yanındaki ↺ düğmesine basın.' : '';
     input.classList.toggle('manual', st.kind === 'manual' || st.kind === 'incomplete');
     input.placeholder = st.kind === 'incomplete' ? '…' : '—';
-    row.querySelector(`[data-status="${p}"]`).innerHTML = statusHTML(s, evaluations[i][p - 1], p);
+    row.querySelector(`[data-status="${p}"]`).innerHTML = statusHTML(s, evaluations[i][p - 1], p) + (manual ? `<button class="btn icon subtle reset" data-reset-grade="${p}" title="Kriter puanlarını silip notu kendiniz yazın (geri alınabilir)" aria-label="${p}. performans: kriterleri silip notu yaz">↺</button>` : '');
   }
   row.querySelector('[data-field="name"]').setAttribute('aria-invalid', Boolean(!s.name.trim() && !isBlank(s)));
 }
-function markDuplicates() {
+// Number inputs of the grade table and of the roster, one per student in list order.
+function markDuplicates(selector = '#rows [data-field="no"]') {
   const counts = new Map();
   for (const s of students()) { const n = s.no.trim(); if (n) counts.set(n, (counts.get(n) || 0) + 1); }
-  document.querySelectorAll('#rows [data-field="no"]').forEach((input, i) => {
+  document.querySelectorAll(selector).forEach((input, i) => {
     const n = students()[i]?.no.trim(), dup = Boolean(n && counts.get(n) > 1);
     input.setAttribute('aria-invalid', dup); input.title = dup ? 'Bu numara listede birden fazla kez var.' : '';
   });
@@ -228,6 +261,7 @@ function renderClassSelect() {
   $('class-picker').hidden = ws.classes.length < 2;
   $('delete-class').hidden = ws.classes.length < 2;
   $('new-class').disabled = ws.classes.length >= MAX_CLASSES;
+  $('topbar').hidden = $('class-picker').hidden && $('backup-top').hidden;
 }
 function renderAll() {
   evaluateAll(); renderClassSelect();
@@ -265,6 +299,8 @@ function setManual(i, p, scores) {
   s[`p${p}`] = entry.data ? format(entry.data.result) : '';
   changed(i);
 }
+// The teacher accepts that the output shows the nearest grade the scales can produce.
+function acceptGrade(i, p) { students()[i][`accepted${p}`] = evaluations[i][p - 1].data.result; changed(i); }
 function clearManual(i, p) {
   const s = students()[i], manual = s[`manual${p}`], grade = s[`p${p}`];
   delete s[`manual${p}`]; renderAll(); save();
@@ -301,6 +337,19 @@ body.addEventListener('keydown', event => {
     if (atEdge && next) { event.preventDefault(); next.focus(); next.select(); }
   }
 });
+// As in a spreadsheet, entering a grade or score cell selects its value, so typing
+// replaces it (a click would otherwise put the caret beside it: 8 + "5" = "58").
+const replacesOnEntry = el => el?.matches?.('input[data-k], input[data-field="p1"], input[data-field="p2"], .lvl-input');
+for (const host of [body, $('drawer-body')]) {
+  host.addEventListener('mousedown', event => { const input = event.target; if (replacesOnEntry(input) && document.activeElement !== input) input.dataset.clicked = '1'; });
+  host.addEventListener('focusin', event => { if (replacesOnEntry(event.target)) event.target.select(); });
+  host.addEventListener('mouseup', event => {
+    const input = event.target; if (!input.dataset?.clicked) return;
+    delete input.dataset.clicked;
+    if (input.selectionStart === input.selectionEnd) { event.preventDefault(); input.select(); }
+  });
+  host.addEventListener('focusout', event => { delete event.target.dataset?.clicked; });
+}
 body.addEventListener('focusout', event => {
   const input = event.target; if (input.dataset?.k === undefined || input.getAttribute('aria-invalid') !== 'true') return;
   const i = indexOf(input.closest('tr').dataset.id), r = rubricById(sheet), k = Number(input.dataset.k);
@@ -314,7 +363,7 @@ body.addEventListener('paste', event => {
   event.preventDefault();
   let grid = raw.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(line => line.split('\t').map(v => v.trim()));
   if (input.dataset.k !== undefined) return pasteScores(grid, indexOf(row.dataset.id), Number(input.dataset.k));
-  if (/not\s*bilgisi/i.test(raw)) return openEokul(raw);
+  if (/not\s*bilgisi/i.test(raw)) return openEokul(raw, event.clipboardData?.getData('text/html') || '');
   if (grid[0].some(v => /soyad|performans|öğrenci\s*no/i.test(v))) grid = grid.slice(1);
   const start = indexOf(row.dataset.id), col = FIELDS.indexOf(input.dataset.field);
   if (start + grid.length > MAX_STUDENTS) return toast(`Bir sınıfta en fazla ${MAX_STUDENTS} öğrenci olabilir.`);
@@ -342,9 +391,10 @@ body.addEventListener('click', event => {
     if (!isBlank(s)) undoable(`${s.name.trim() || 'Öğrenci'} silindi.`, restore);
   } else if (event.target.closest('[data-open]')) openDrawer(i);
   else if (event.target.closest('[data-reset]')) clearManual(i, rubricById(sheet).performance);
-  else if (event.target.closest('[data-accept]')) {
-    const p = event.target.closest('[data-accept]').dataset.accept;
-    s[`accepted${p}`] = evaluations[i][p - 1].data.result; changed(i);
+  else if (event.target.closest('[data-accept]')) acceptGrade(i, Number(event.target.closest('[data-accept]').dataset.accept));
+  else if (event.target.closest('[data-reset-grade]')) {
+    const p = Number(event.target.closest('[data-reset-grade]').dataset.resetGrade);
+    clearManual(i, p); focusCell(indexOf(s.id), `p${p}`);
   }
 });
 function sortBy(key) {
@@ -370,7 +420,12 @@ function renderRubric(r) {
   const p = r.performance;
   const heads = r.criteria.map((c, k) => {
     const sub = c.note || (c.descriptions.length ? stripPoints(c.descriptions.at(-1)) : '');
-    return `<th class="crit" title="${esc(`K${k + 1}. ${c.label}${sub ? ` — ${sub}` : ''}\nGeçerli puanlar: ${pointsText(c, ', ')}`)}"><b>K${k + 1}</b><span>${esc(c.label)}</span><small>${pointsText(c)}</small></th>`;
+    // Criteria that share a label ("Akıcılık" three times) are told apart by the first words of their description.
+    const repeated = r.criteria[k - 1]?.label === c.label || r.criteria[k + 1]?.label === c.label;
+    const hint = repeated && c.descriptions.length ? `${stripPoints(c.descriptions[0]).split(/\s+/).slice(0, 4).join(' ')}…` : '';
+    const bands = c.ranges ? `<small class="bands">${c.ranges.map(([a, b]) => `${a}–${b}`).join(' · ')}</small>` : `<small>${pointsText(c)}</small>`;
+    const levels = c.ranges ? `\nDüzeyler: ${c.ranges.map(([a, b], m) => `${r.levels[m]} ${a}–${b}`).join(' · ')}` : '';
+    return `<th class="crit${repeated ? ' repeated' : ''}" title="${esc(`K${k + 1}. ${c.label}${sub ? ` — ${sub}` : ''}\nGeçerli puanlar: ${pointsText(c, ', ')}${levels}`)}"><b>K${k + 1}</b><span>${esc(c.label)}</span>${hint ? `<i>${esc(hint)}</i>` : ''}${bands}</th>`;
   }).join('');
   body.innerHTML = `<div class="rubric-scroll"><table class="grid rubric-grid p${p}"><thead><tr><th class="c-idx">#</th><th class="c-student">Öğrenci</th>${heads}<th class="c-sum">Toplam<small>${r.min}–${r.max}</small></th><th class="c-sum">${partHead(r)}</th><th class="c-perf">${p}. Performans</th><th class="c-act"></th></tr></thead><tbody id="rubric-rows">${list.map(([s, i]) => `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-student"><b>${esc(s.name || 'Adsız')}</b><small>${esc(s.no)}</small></td>${r.criteria.map((c, k) => `<td class="sc"><input data-k="${k}" data-field="k${k}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${esc(`${s.name} K${k + 1} ${c.label}`)}"></td>`).join('')}<td class="c-sum" data-total></td><td class="c-sum" data-part></td><td class="c-perf" data-perf></td><td class="c-act" data-act></td></tr>`).join('')}</tbody></table></div>`;
   list.forEach(([, i]) => updateRubricRow(i, true));
@@ -379,9 +434,14 @@ function updateRubricRow(i, values = false) {
   const r = rubricById(sheet), s = students()[i], row = r && rowOf('rubric-rows', s); if (!row) return;
   const p = r.performance, j = rubricsFor(p).indexOf(r), { values: scores, manual } = rubricScores(s, i, r);
   row.querySelectorAll('[data-k]').forEach(input => {
-    const v = scores[Number(input.dataset.k)];
+    const k = Number(input.dataset.k), v = scores[k], c = r.criteria[k];
     if (values || document.activeElement !== input) { input.value = v ?? ''; input.removeAttribute('aria-invalid'); }
     input.classList.toggle('auto', !manual); input.classList.toggle('empty', v === null);
+    // A score within point ranges (11th grade) shows its level: a coloured mark and the level name.
+    if (c.ranges) {
+      const m = v === null ? -1 : levelIndex(c, v);
+      if (m >= 0) { input.dataset.level = m; input.title = `${r.levels[m]} (${c.ranges[m][0]}–${c.ranges[m][1]} puan)`; } else { delete input.dataset.level; input.title = ''; }
+    }
   });
   const missing = scores.filter(v => v === null).length, d = evaluations[i][p - 1].data;
   row.querySelector('[data-total]').innerHTML = missing ? `<span class="muted">${missing} boş</span>` : `<b>${scores.reduce((a, b) => a + b, 0)}</b>`;
@@ -456,7 +516,7 @@ function renderDrawer() {
   $('drawer-title').textContent = s.name.trim() || 'Adı girilmemiş öğrenci';
   $('drawer-sub').textContent = `${s.no.trim() ? `No ${s.no.trim()} · ` : ''}${classLabel()} · ${drawerIndex + 1}. sıra`;
   $('drawer-prev').disabled = drawerIndex === 0; $('drawer-next').disabled = drawerIndex === students().length - 1;
-  el.innerHTML = [1, 2].map(p => perfSection(s, drawerIndex, p)).join('') + '<p class="drawer-note">Bir kriterin puanını değiştirdiğinizde o performansın notu kriterlerden hesaplanır. Notu tablodan yeniden yazarsanız kriterler otomatik dağıtılır.</p>';
+  el.innerHTML = [1, 2].map(p => perfSection(s, drawerIndex, p)).join('') + '<p class="drawer-note">Bir kriterin puanını değiştirdiğinizde o performansın notu kriterlerden hesaplanır ve not tablosunda kilitlenir. Notu yeniden kendiniz yazmak için “Otomatik dağılıma dön”ü ya da tablodaki ↺ düğmesini kullanın.</p>';
   el.querySelectorAll('details').forEach(d => { if (open.includes(d.dataset.rubric)) d.open = true; });
   el.scrollTop = top;
 }
@@ -487,10 +547,23 @@ $('student-dialog').addEventListener('keydown', event => {
 });
 
 // ---------- 2. Student list: e-Okul copy and roster ----------
-let eokulParsed = null;
-function openEokul(textValue) {
+// pasted: the HTML of the last paste and the text it put in the box. The HTML table keeps
+// every column (e-Okul's plain text drops empty cells), so it is read while the text is unchanged.
+let eokulParsed = null, pasted = null;
+function tableRows(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return [...doc.querySelectorAll('tr')].map(tr => [...tr.cells].map(td => ({
+    text: td.textContent.replace(/\s+/g, ' ').trim(),
+    key: [...td.querySelectorAll('[id]')].map(el => el.id.match(/lbl(SZL\d|TPU|Y\d)_/)?.[1]).find(Boolean) || '',
+  })));
+}
+function readEokul(value) {
+  if (pasted?.text === value) { try { const table = eokulFromCells(tableRows(pasted.html)); if (table) return table; } catch {} }
+  return parseEokul(value);
+}
+function openEokul(textValue, html = '') {
   showStep(2);
-  if (typeof textValue === 'string') $('eokul-text').value = textValue;
+  if (typeof textValue === 'string') { $('eokul-text').value = textValue; pasted = html ? { text: textValue, html } : null; }
   previewEokul();
   $('eokul-text').focus();
 }
@@ -498,52 +571,82 @@ const savedColumns = () => { try { return JSON.parse(localStorage.getItem(EOKUL_
 function previewEokul() {
   const value = $('eokul-text').value; eokulParsed = null; $('eokul-error').textContent = '';
   if (!value.trim()) { $('eokul-preview').innerHTML = ''; $('eokul-import').disabled = true; $('eokul-import').textContent = 'Listeye aktar'; return; }
-  try { eokulParsed = parseEokul(value); } catch (e) { $('eokul-preview').innerHTML = ''; $('eokul-error').textContent = e.message; $('eokul-import').disabled = true; return; }
-  const { students: list, columns } = eokulParsed, used = [...Array(columns).keys()].filter(c => list.some(s => s.grades[c]));
-  const saved = savedColumns(), sample = c => [...new Set(list.map(s => s.grades[c]).filter(Boolean))].slice(0, 3).join(', ');
-  const select = p => `<label>${p}. performans notu<select id="eokul-p${p}"><option value="">Aktarma (boş bırak)</option>${used.map(c => `<option value="${c}" ${String(saved[p]) === String(c) ? 'selected' : ''}>${c + 1}. not sütunu (örn. ${esc(sample(c))})</option>`).join('')}</select></label>`;
+  try { eokulParsed = readEokul(value); } catch (e) { $('eokul-preview').innerHTML = ''; $('eokul-error').textContent = e.message; $('eokul-import').disabled = true; return; }
+  const { students: list, columns, labels } = eokulParsed, used = [...Array(columns).keys()].filter(c => list.some(s => s.grades[c]));
+  const name = c => labels?.[c] || `${c + 1}. not sütunu`, filled = c => list.filter(s => s.grades[c]).length;
+  const sample = c => [...new Set(list.map(s => s.grades[c]).filter(Boolean))].slice(0, 3).join(', ');
+  // e-Okul's own column names decide the choice ("1. Perf." is the 1st performance); without them the last choice is offered.
+  const saved = savedColumns(), chosen = p => { if (labels) { const c = labels.indexOf(`${p}. Perf.`); return used.includes(c) ? String(c) : ''; } return String(saved[p] ?? ''); };
+  const select = p => `<label>${p}. performans notu<select id="eokul-p${p}"><option value="">Aktarma (boş bırak)</option>${used.map(c => `<option value="${c}" ${chosen(p) === String(c) ? 'selected' : ''}>${esc(name(c))} (örn. ${esc(sample(c))} · ${filled(c)} öğrencide)</option>`).join('')}</select></label>`;
   const known = new Set(students().map(s => s.no.trim()).filter(Boolean)), fresh = list.filter(s => !known.has(s.no)).length;
   const merge = $('eokul-replace').checked || !known.size ? '' : ` · ${fresh} yeni öğrenci eklenecek, ${list.length - fresh} öğrenci numarasıyla eşleşip güncellenecek`;
-  $('eokul-preview').innerHTML = `<div class="eokul-found"><b>✓ ${list.length} öğrenci bulundu</b>${merge}</div>${used.length ? `<div class="eokul-map"><p>Kopyada not sütunları da var. e-Okul’daki sütun sırasına göre hangisinin hangi performans olduğunu seçin; emin değilseniz <b>Aktarma</b> bırakın.</p><div class="form-grid">${select(1)}${select(2)}</div></div>` : ''}<div class="eokul-table"><table><thead><tr><th>No</th><th>Adı soyadı</th>${used.map(c => `<th>${c + 1}. not</th>`).join('')}</tr></thead><tbody>${list.slice(0, 6).map(s => `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td>${used.map(c => `<td>${esc(s.grades[c] || '')}</td>`).join('')}</tr>`).join('')}${list.length > 6 ? `<tr><td colspan="${2 + used.length}" class="muted">… ${list.length - 6} öğrenci daha</td></tr>` : ''}</tbody></table></div>`;
-  $('eokul-import').disabled = false; $('eokul-import').textContent = `${list.length} öğrenciyi listeye aktar`;
+  const intro = labels ? 'Kopyadaki not sütunları e-Okul’daki adlarıyla eşleştirildi; gerekirse değiştirin.' : 'Kopyada not sütunları da var. e-Okul’daki sütun sırasına göre hangisinin hangi performans olduğunu seçin; emin değilseniz <b>Aktarma</b> bırakın.';
+  $('eokul-preview').innerHTML = `<div class="eokul-found"><b>✓ ${list.length} öğrenci bulundu</b>${merge}</div>${used.length ? `<div class="eokul-map"><p>${intro}</p><div class="form-grid">${select(1)}${select(2)}</div><p id="eokul-nogrades" class="form-warn" hidden>Not sütunu seçilmedi: yalnızca numara ve adlar aktarılır. Notları da almak için yukarıdan sütunları seçin.</p></div>` : ''}<div class="eokul-table"><table><thead><tr><th>No</th><th>Adı soyadı</th>${used.map(c => `<th>${esc(name(c))}</th>`).join('')}</tr></thead><tbody>${list.slice(0, 6).map(s => `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td>${used.map(c => `<td>${esc(s.grades[c] || '')}</td>`).join('')}</tr>`).join('')}${list.length > 6 ? `<tr><td colspan="${2 + used.length}" class="muted">… ${list.length - 6} öğrenci daha</td></tr>` : ''}</tbody></table></div>`;
+  $('eokul-import').disabled = false; updateEokulButton();
 }
+// Says plainly when the copy holds grades but none of its columns will be imported.
+function updateEokulButton() {
+  if (!eokulParsed) return;
+  const choices = [$('eokul-p1'), $('eokul-p2')].filter(Boolean), none = choices.length > 0 && choices.every(s => s.value === '');
+  $('eokul-import').textContent = `${eokulParsed.students.length} öğrenciyi listeye aktar${none ? ' (notsuz)' : ''}`;
+  if ($('eokul-nogrades')) $('eokul-nogrades').hidden = !none;
+}
+$('eokul-preview').addEventListener('change', updateEokulButton);
+$('eokul-text').addEventListener('paste', event => {
+  const html = event.clipboardData?.getData('text/html') || '', text = event.clipboardData?.getData('text/plain') || '';
+  if (!html || !/<tr[\s>]/i.test(html) || !text.trim()) { pasted = null; return; }
+  // The box takes the whole copied list; its HTML is kept to read the columns exactly.
+  event.preventDefault();
+  $('eokul-text').value = text; pasted = { text, html }; previewEokul();
+});
 $('eokul-text').addEventListener('input', previewEokul);
 $('eokul-replace').addEventListener('change', previewEokul);
 $('eokul-clipboard').onclick = async () => {
-  try { const value = await navigator.clipboard.readText(); if (!value.trim()) throw new Error(); $('eokul-text').value = value; previewEokul(); }
-  catch { $('eokul-error').textContent = 'Pano okunamadı. Kutuya tıklayıp Ctrl + V (Mac’te ⌘ + V) ile yapıştırın.'; $('eokul-text').focus(); }
+  try {
+    let text = '', html = '';
+    // The HTML flavour keeps empty cells; browsers that cannot read it give the text alone.
+    try { for (const item of await navigator.clipboard.read()) { if (item.types.includes('text/html')) html = await (await item.getType('text/html')).text(); if (item.types.includes('text/plain')) text = await (await item.getType('text/plain')).text(); } } catch {}
+    if (!text) text = await navigator.clipboard.readText();
+    if (!text.trim()) throw new Error();
+    $('eokul-text').value = text; pasted = html ? { text, html } : null; previewEokul();
+  } catch { $('eokul-error').textContent = 'Pano okunamadı. Kutuya tıklayıp Ctrl + V (Mac’te ⌘ + V) ile yapıştırın.'; $('eokul-text').focus(); }
 };
 $('eokul-import').onclick = () => {
   if (!eokulParsed) return;
   const map = { 1: $('eokul-p1')?.value ?? '', 2: $('eokul-p2')?.value ?? '' };
   if (map[1] !== '' && map[1] === map[2]) { $('eokul-error').textContent = 'İki performans için aynı sütun seçilemez.'; return; }
-  try { localStorage.setItem(EOKUL_KEY, JSON.stringify(map)); } catch {}
+  if (!eokulParsed.labels) try { localStorage.setItem(EOKUL_KEY, JSON.stringify(map)); } catch {}
   const replace = $('eokul-replace').checked, list = replace ? [] : structuredClone(students().filter(s => !isBlank(s)));
   const byNo = new Map(list.filter(s => s.no.trim()).map(s => [s.no.trim(), s]));
-  let added = 0, updated = 0, bad = 0, grades = 0;
+  let added = 0, updated = 0, bad = 0, grades = 0, absent = 0;
   for (const e of eokulParsed.students) {
     let s = byNo.get(e.no);
     if (s) { s.name = e.name; updated++; } else { s = { ...blankStudent(), no: e.no, name: e.name }; list.push(s); byNo.set(e.no, s); added++; }
     for (const p of [1, 2]) {
       if (map[p] === '') continue;
       const value = (e.grades[Number(map[p])] || '').trim(); if (!value) continue;
+      // "G": the student did not take part; the grade stays blank.
+      if (/^g(irmedi)?$/i.test(value)) { absent++; continue; }
       try { parseGrade(value); s[`p${p}`] = value.slice(0, 6); delete s[`accepted${p}`]; delete s[`manual${p}`]; grades++; } catch { bad++; }
     }
   }
   if (list.length > MAX_STUDENTS) { $('eokul-error').textContent = `Bir sınıfta en fazla ${MAX_STUDENTS} öğrenci olabilir.`; return; }
   const restore = snapshot();
-  cls().students = list; $('eokul-text').value = ''; $('eokul-replace').checked = false; previewEokul(); renderAll();
-  undoable(`${added} öğrenci eklendi${updated ? `, ${updated} güncellendi` : ''}${grades ? `, ${grades} not alındı` : ''}${bad ? `, ${bad} geçersiz not atlandı` : ''}.`, restore);
+  cls().students = list; $('eokul-text').value = ''; pasted = null; $('eokul-replace').checked = false; previewEokul(); renderAll();
+  undoable(`${added} öğrenci eklendi${updated ? `, ${updated} güncellendi` : ''}${grades ? `, ${grades} not alındı` : ''}${absent ? `, ${absent} “G” (girmedi) boş bırakıldı` : ''}${bad ? `, ${bad} geçersiz not atlandı` : ''}.`, restore);
 };
 // Editable roster: number and name only; grades are entered in step 3.
 function renderRoster() {
   const list = students(), count = list.filter(s => !isBlank(s)).length;
   $('roster-title').textContent = count ? `Listedeki öğrenciler (${count})` : 'Listedeki öğrenciler';
   $('roster').innerHTML = list.length ? `<table class="grid roster"><thead><tr><th class="c-idx">#</th><th class="c-no">No</th><th>Adı ve soyadı</th><th class="c-act"><span class="sr-only">Sil</span></th></tr></thead><tbody>${list.map((s, i) => `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no"><input data-rfield="no" value="${esc(s.no)}" maxlength="30" inputmode="numeric" placeholder="No" aria-label="${i + 1}. satır numara"></td><td><input data-rfield="name" value="${esc(s.name)}" maxlength="150" placeholder="Adı ve soyadı" aria-label="${i + 1}. satır ad soyad"></td><td class="c-act"><button class="btn icon subtle" data-rremove aria-label="${i + 1}. satırı sil" title="Sil">×</button></td></tr>`).join('')}</tbody></table>` : '<p class="roster-empty">Henüz öğrenci yok. Yukarıdaki kutuya e-Okul listesini yapıştırın ya da tek tek ekleyin.</p>';
+  markRosterDuplicates();
 }
+const markRosterDuplicates = () => markDuplicates('#roster [data-rfield="no"]');
 $('roster').addEventListener('input', event => {
   const input = event.target, field = input.dataset.rfield, row = input.closest('tr[data-id]'); if (!field || !row) return;
   students()[indexOf(row.dataset.id)][field] = input.value; renderClassSelect(); renderSteps();
+  if (field === 'no') markRosterDuplicates();
 });
 $('roster').addEventListener('keydown', event => {
   const input = event.target, field = input.dataset?.rfield; if (!field || event.key !== 'Enter') return;
@@ -570,19 +673,38 @@ function fillInfo() {
   $('f-level').value = lvl();
 }
 $('f-level').innerHTML = LEVEL_IDS.map(l => `<option value="${l}">${LEVELS[l].name}</option>`).join('');
+// Mac keyboards copy and paste with ⌘.
+if (/mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent)) {
+  document.querySelectorAll('kbd[data-mod]').forEach(k => { k.textContent = '⌘'; });
+  $('eokul-text').placeholder = 'Öğrenci listesini buraya yapıştırın (⌘ + V)';
+}
 // Another level has other scales: criterion scores typed for the old scales are
 // dropped and the grades are distributed again to the new ones (undoable).
 $('f-level').onchange = event => {
-  const c = cls(), before = { level: c.level, students: structuredClone(c.students) }, next = Number(event.target.value);
+  const c = cls(), before = { level: c.level, name: c.name, students: structuredClone(c.students) }, next = Number(event.target.value);
   let scored = 0;
   for (const s of c.students) {
     if (s.manual1 || s.manual2) scored++;
     for (const p of [1, 2]) { delete s[`manual${p}`]; delete s[`accepted${p}`]; }
   }
-  c.level = next; sheet = 'grades'; renderAll();
+  const renamed = renameForLevel(c, next);
+  c.level = next; sheet = 'grades'; renderAll(); fillInfo();
+  if (renamed) $('f-className').value = c.name; // fillInfo leaves a focused field alone
   const restore = () => { const k = ws.classes.find(x => x.id === c.id); if (!k) return; Object.assign(k, before); ws.activeId = k.id; sheet = 'grades'; renderAll(); fillInfo(); };
-  undoable(`${classLabel(c)}: ${levelOf(next).name} çizelgeleri seçildi${scored ? `; ${scored} öğrencinin elle girilen kriter puanları kaldırıldı, notlar yeni ölçeklere dağıtıldı` : ''}.`, restore);
+  undoable(`${classLabel(c)}: ${levelOf(next).name} çizelgeleri seçildi${renamed ? ` (sınıf adı ${c.name.trim()} yapıldı)` : ''}${scored ? `; ${scored} öğrencinin elle girilen kriter puanları kaldırıldı, notlar yeni ölçeklere dağıtıldı` : ''}.`, restore);
 };
+// A class named "9/C" with the 11th grade scales would print the wrong class on every sheet.
+const gradeOfName = name => { const n = Number(String(name).trim().match(/^(\d{1,2})(?!\d)/)?.[1]); return [9, 10, 11, 12].includes(n) ? n : null; };
+function levelMismatch(c = cls()) {
+  const n = gradeOfName(c.name);
+  return n && n !== c.level ? `Sınıf adı “${c.name.trim()}”, sınıf düzeyi ise ${levelOf(c.level).name}. Doğru düzeyi seçtiğinizi kontrol edin.` : '';
+}
+// When the level changes, a class name that starts with the old grade ("9/C") follows it ("11/C").
+function renameForLevel(c, next) {
+  const n = gradeOfName(c.name);
+  if (!n || n === next) return false;
+  c.name = c.name.replace(/^(\s*)\d{1,2}/, `$1${next}`); return true;
+}
 for (const [id, [where, key]] of Object.entries(INFO)) $(`f-${id}`).addEventListener('input', event => {
   const value = event.target.value;
   if (where === 'class') cls()[key] = value; else ws.profile[key] = value;
@@ -598,7 +720,11 @@ $('new-class').onclick = () => {
   renderAll(); fillInfo(); $('f-className').focus(); $('f-className').select();
   toast('Yeni sınıf eklendi. Bilgilerini girip öğrenci listesine geçin.');
 };
-$('class-select').onchange = event => { ws.activeId = event.target.value; sheet = 'grades'; sortState = null; renderAll(); fillInfo(); };
+$('class-select').onchange = event => {
+  if ($('student-dialog').open) $('student-dialog').close();
+  ws.activeId = event.target.value; sheet = 'grades'; sortState = null; renderAll(); fillInfo();
+  toast(`${classLabel()} sınıfına geçildi.`);
+};
 $('delete-class').onclick = () => {
   const c = cls(), count = c.students.filter(s => !isBlank(s)).length;
   if (!confirm(`${classLabel(c)}${c.name.trim() ? ' sınıfı' : ''}${count ? ` ve ${count} öğrencisi` : ''} silinsin mi? Bu işlem geri alınamaz.`)) return;
@@ -608,24 +734,30 @@ $('delete-class').onclick = () => {
 };
 
 // ---------- File import, demo, backup ----------
-function addImported(list, replace) {
-  const existing = replace ? [] : students().filter(s => !isBlank(s));
+// fileLevel: the grade level the workbook belongs to, when it tells. An empty class (or one
+// being replaced) takes that level; otherwise the teacher is asked to choose first.
+function addImported(list, replace, fileLevel = null) {
+  const c = cls(), existing = replace ? [] : students().filter(s => !isBlank(s));
   if (existing.length + list.length > MAX_STUDENTS) throw new Error(`Bir sınıfta en fazla ${MAX_STUDENTS} öğrenci olabilir.`);
   const numbers = new Set(existing.map(s => s.no.trim()).filter(Boolean)), clash = list.find(s => s.no && numbers.has(s.no));
   if (clash) throw new Error(`${clash.no} numaralı öğrenci listede zaten var. “Mevcut listeyi silip bununla değiştir” seçeneğini işaretleyin.`);
-  const restore = snapshot();
-  cls().students = [...existing, ...list]; renderAll();
+  const switching = fileLevel && fileLevel !== c.level;
+  if (switching && existing.length) throw new Error(`Bu dosya ${levelOf(fileLevel).name} ölçeklerine ait, bu sınıf ise ${levelOf(c.level).name}. 1. adımda sınıf düzeyini ${levelOf(fileLevel).name} yapın ya da “Mevcut listeyi silip bununla değiştir”i işaretleyin.`);
+  const before = { level: c.level, name: c.name, students: structuredClone(c.students) };
+  const restore = () => { const k = ws.classes.find(x => x.id === c.id); if (!k) return; Object.assign(k, before); ws.activeId = k.id; sheet = 'grades'; renderAll(); };
+  if (switching) { renameForLevel(c, fileLevel); c.level = fileLevel; sheet = 'grades'; }
+  c.students = [...existing, ...list]; renderAll();
   $('import-dialog').close(); $('import-file').value = '';
   const scored = list.filter(s => s.manual1 || s.manual2).length;
-  undoable(`${list.length} öğrenci aktarıldı${scored ? `, ${scored} öğrencinin kriter puanları alındı` : ''}.`, restore);
+  undoable(`${list.length} öğrenci aktarıldı${scored ? `, ${scored} öğrencinin kriter puanları alındı` : ''}${switching ? `. Sınıf düzeyi dosyaya göre ${levelOf(fileLevel).name} yapıldı` : ''}.`, restore);
 }
 $('import-file').onchange = async event => {
   const file = event.target.files[0]; if (!file) return;
   $('import-error').textContent = '';
   try {
     if (file.size > 10 * 1024 * 1024) throw new Error('Dosya 10 MB sınırını aşıyor.');
-    const list = /\.xlsx$/i.test(file.name) ? await importWorkbook(file, { withScores: $('import-scores').checked, level: lvl() }) : studentsFromRows(parseDelimited(await file.text()));
-    addImported(list, $('import-replace').checked);
+    const { students: list, level: fileLevel } = /\.xlsx$/i.test(file.name) ? await importWorkbook(file, { withScores: $('import-scores').checked, level: lvl() }) : { students: studentsFromRows(parseDelimited(await file.text())), level: null };
+    addImported(list, $('import-replace').checked, fileLevel);
   } catch (e) { $('import-error').textContent = e.message; event.target.value = ''; }
 };
 function download(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
@@ -641,7 +773,8 @@ $('clear').onclick = () => {
   if (!students().some(s => !isBlank(s))) return toast('Liste zaten boş.');
   const restore = snapshot(); cls().students = []; renderAll(); undoable('Liste temizlendi.', restore);
 };
-$('backup').onclick = () => download(new Blob([JSON.stringify(ws, null, 2)], { type: 'application/json' }), `olcek-yedek-${today()}.json`);
+$('backup').onclick = downloadBackup;
+$('backup-top').onclick = downloadBackup;
 $('restore').onclick = () => $('restore-file').click();
 $('restore-file').onchange = async event => {
   const file = event.target.files[0]; if (!file) return;
@@ -649,7 +782,8 @@ $('restore-file').onchange = async event => {
     if (file.size > 5 * 1024 * 1024) throw new Error('Yedek dosyası çok büyük.');
     const restored = parseWorkspace(JSON.parse(await file.text()));
     if (hasWork() && !confirm('Yedek, şu anki tüm sınıfların yerini alacak. Devam edilsin mi?')) return;
-    ws = restored; sheet = 'grades'; renderAll(); fillInfo(); toast(`Yedek açıldı: ${ws.classes.length} sınıf.`);
+    ws = restored; sheet = 'grades'; backupState = workJSON(); backupTime = '';
+    renderAll(); fillInfo(); toast(`Yedek açıldı: ${ws.classes.length} sınıf.`);
   } catch (e) { toast(e instanceof SyntaxError ? 'Yedek dosyası okunamadı.' : e.message); } finally { event.target.value = ''; }
 };
 // The help describes the formulas of the active class's grade level.
@@ -661,15 +795,17 @@ for (const d of document.querySelectorAll('dialog.modal')) d.addEventListener('c
 
 // ---------- Checks, printing and Excel ----------
 function issueList() {
-  const items = [];
+  const items = [], numbers = new Set();
   students().forEach((s, i) => {
     if (isBlank(s)) return;
-    const who = s.name.trim() || `${i + 1}. satır`;
+    const who = s.name.trim() || `${i + 1}. satır`, no = s.no.trim();
     if (!s.name.trim()) items.push({ i, field: 'name', text: `${i + 1}. satırda öğrenci adı eksik.` });
+    // The same check as the report: a number used twice blocks the output.
+    if (no) { if (numbers.has(no)) items.push({ i, field: 'no', text: `${who}: ${no} öğrenci numarası listede birden fazla kez var. Numarayı düzeltin.` }); numbers.add(no); }
     for (const p of [1, 2]) {
       const entry = evaluations[i][p - 1], st = gradeStatus(s, entry, p);
       if (st.kind === 'error') items.push({ i, field: `p${p}`, text: `${who}: ${p}. performans notu geçersiz.` });
-      if (st.kind === 'pending') items.push({ i, field: `p${p}`, text: `${who}: ${p}. performans için ${format(st.target)} girildi, Excel ${format(st.result)} hesaplayacak. Onaylayın veya notu değiştirin.` });
+      if (st.kind === 'pending') items.push({ i, p, field: `p${p}`, accept: true, text: `${who}: ${p}. performans için ${format(st.target)} girildi; ${st.belowMin ? `ölçeklerle en düşük ${format(st.min)} üretilebildiği için` : 'ölçekler bu notu tam üretemediği için'} çıktıya ${format(st.result)} yazılacak. Onaylayın veya notu değiştirin.` });
       if (st.kind === 'incomplete') {
         const r = rubricsFor(p).find(r => entry.scores[r.id].some(v => v === null));
         items.push({ i, field: `p${p}`, rubric: r.id, k: entry.scores[r.id].indexOf(null), text: `${who}: ${st.missing.map(m => `${m.name} ${m.count} kriter`).join(', ')} boş.` });
@@ -685,14 +821,31 @@ function renderOutput() {
   $('out-lead').textContent = `${level().name} ortak performans çizelgesi ve yedi ölçek A4 yatay sayfalara hazırlanır.`;
   for (const id of ['print', 'export-excel', 'print-summary', 'print-scales']) $(id).disabled = stop;
   if (stop) {
-    $('out-status').innerHTML = `<div class="card issues"><h2>Yazdırmadan önce kontrol edin</h2>${items.length ? `<p>Aşağıdaki notlar Excel’de girilen değerden farklı çıkacak ya da eksik. Bir maddeye tıklayınca ilgili hücreye gidersiniz.</p><ul>${items.slice(0, 40).map((it, n) => `<li><button class="btn link" data-issue="${n}">${esc(it.text)}</button></li>`).join('')}${items.length > 40 ? `<li class="muted">… ve ${items.length - 40} uyarı daha</li>` : ''}</ul>` : '<p>Çıktı için en az bir öğrencinin adını ve performans notunu girin.</p>'}</div>`;
-    $('out-status').querySelector('ul')?.addEventListener('click', event => { const b = event.target.closest('[data-issue]'); if (b) goTo(items[Number(b.dataset.issue)]); });
+    // The list explains every reason the report checks; it is never empty while the output is blocked.
+    const list = items.length
+      ? `<p>Aşağıdaki maddeler giderilmeden çıktı alınamaz. Bir maddeye tıklayınca ilgili hücreye gidersiniz.</p><ul>${items.slice(0, 40).map((it, n) => `<li><button class="btn link" data-issue="${n}">${esc(it.text)}</button>${it.accept ? ` <button class="btn mini" data-accept-issue="${n}">Onayla</button>` : ''}</li>`).join('')}${items.length > 40 ? `<li class="muted">… ve ${items.length - 40} uyarı daha</li>` : ''}</ul>`
+      : `<ul>${reportIssues(reportState(), evaluations).slice(0, 40).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    $('out-status').innerHTML = `<div class="card issues"><h2>Yazdırmadan önce kontrol edin</h2>${list}</div>`;
+    $('out-status').querySelector('ul')?.addEventListener('click', event => {
+      const accept = event.target.closest('[data-accept-issue]');
+      if (accept) { const it = items[Number(accept.dataset.acceptIssue)]; acceptGrade(it.i, it.p); renderOutput(); return; }
+      const b = event.target.closest('[data-issue]'); if (b) goTo(items[Number(b.dataset.issue)]);
+    });
     return;
   }
   const models = reportModels(reportState(), evaluations), summary = models.filter(m => !m.spec).length, scales = models.length - summary;
-  const count = students().filter(s => s.name.trim()).length;
-  $('out-status').innerHTML = `<div class="card ready"><b>✓ ${count} öğrencinin çizelgeleri hazır.</b><span>Ortak çizelge ${summary} sayfa · 7 ölçek ${scales} sayfa · toplam ${models.length} sayfa (A4 yatay)</span></div>`;
+  const count = students().filter(s => s.name.trim()).length, mismatch = levelMismatch();
+  $('out-status').innerHTML = `<div class="card ready"><b>✓ ${count} öğrencinin çizelgeleri hazır.</b><span>Ortak çizelge ${summary} sayfa · 7 ölçek ${scales} sayfa · toplam ${models.length} sayfa (A4 yatay)</span>${mismatch ? `<span class="warn-text">${esc(mismatch)}</span>` : ''}</div>`;
 }
+// Browsers that read the @page size print in landscape on their own. Older ones
+// (Safari before 18.2) drop the rule, so the teacher is told to pick landscape.
+const pageSizeSupported = (() => {
+  try {
+    const el = document.createElement('style'); el.textContent = '@page{size:297mm 210mm}'; document.head.appendChild(el);
+    const supported = Boolean(el.sheet?.cssRules[0]?.style?.getPropertyValue('size')); el.remove(); return supported;
+  } catch { return true; }
+})();
+$('print-hint').hidden = pageSizeSupported;
 let printScope = 'all';
 const fillPrint = () => { $('print-root').innerHTML = blocked() ? '<p>Yazdırmadan önce uyarıları giderin.</p>' : buildReportHTML(reportState(), evaluations, printScope); };
 function printReport(scope) {

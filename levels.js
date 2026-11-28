@@ -2,6 +2,7 @@
 // summary sheet turns scale totals into the two performance grades.
 import { RUBRICS } from './rubrics.js';
 import { RUBRICS_10, RUBRICS_11 } from './rubrics-10-11.js';
+import { applyFixes } from './corrections.js';
 
 // Summary column header and weight of each scale.
 const COLUMNS = {
@@ -10,7 +11,8 @@ const COLUMNS = {
 };
 // Every scale keeps the role (speak1, book2, …) of the 9th grade scale it replaces.
 export const roleOf = rubric => rubric.id.split('-')[0];
-const withColumns = list => list.map(r => ({ ...r, layout: r.layout || (r.performance === 1 ? 'levels' : 'statements'), column: COLUMNS[roleOf(r)][0], weight: COLUMNS[roleOf(r)][1] }));
+// The source texts with the corrections of corrections.js.
+const withColumns = list => applyFixes(list).map(r => ({ ...r, layout: r.layout || (r.performance === 1 ? 'levels' : 'statements'), column: COLUMNS[roleOf(r)][0], weight: COLUMNS[roleOf(r)][1] }));
 
 const SECOND = {
   formula: 'weighted', column: 'normalized', subtitle: 'Kitap okuma %33 + %33 · Ders içi gözlem %34',

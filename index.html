@@ -5,13 +5,18 @@
   <title>Ölçek · Performans Değerlendirme</title>
   <meta name="description" content="9, 10 ve 11. sınıf Türk Dili ve Edebiyatı performans notlarını kaynak Excel ölçeklerine dağıtın; Excel ve PDF çıktısı alın.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231f4b41'/%3E%3Cpath d='M11 13h18M11 20h12M11 27h18' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=c30411fee6">
+  <link rel="stylesheet" href="styles.css?v=ef5cd312a5">
   <script defer src="assets/jszip.min.js?v=acc7e41455"></script>
-  <script defer src="app.bundle.js?v=b1a0693389"></script>
+  <script defer src="app.bundle.js?v=651f07c687"></script>
 </head>
 <body>
 <div class="app">
   <main class="wizard">
+    <!-- Shown on every step: the class being worked on and whether the work is backed up. -->
+    <div id="topbar" class="topbar" hidden>
+      <label id="class-picker" class="class-bar" hidden><span>Çalışılan sınıf</span><select id="class-select"></select></label>
+      <button id="backup-top" class="btn backup-chip" hidden></button>
+    </div>
     <ol id="stepper" class="stepper" aria-label="Adımlar"></ol>
 
     <!-- 1. Class details -->
@@ -20,25 +25,32 @@
         <div><h1 id="panel1-title"><span class="panel-n">1</span>Sınıf bilgileri</h1><p>Bu bilgiler çizelgelerin başlık ve imza alanlarına yazılır. Boş bırakılan alanlar çıktıda noktalı görünür.</p></div>
       </header>
       <div class="card">
+        <div class="card-title"><h2>Okul ve öğretmen</h2><span class="scope-tag">Tüm sınıflarda ortak</span></div>
         <div class="form-grid three">
-          <label>Sınıf düzeyi<select id="f-level" aria-describedby="level-note"></select></label>
-          <label>Sınıf / Şube<input id="f-className" maxlength="40" placeholder="Örn. 9/A"></label>
+          <label class="span2">Okul adı<input id="f-school" maxlength="200" placeholder="Örn. Atatürk Anadolu Lisesi" autocomplete="organization"></label>
           <label>Öğretmen<input id="f-teacher" maxlength="120" placeholder="Adı ve soyadı"></label>
-          <label class="span2">Okul adı<input id="f-school" maxlength="200" placeholder="Okulunuzun adı" autocomplete="organization"></label>
           <label>Eğitim öğretim yılı<input id="f-year" maxlength="20" placeholder="2026–2027"></label>
           <label>Rapor tarihi<input id="f-date" type="date"></label>
-          <label>1. tema kitabı<input id="f-book1" maxlength="200" placeholder="İsteğe bağlı"></label>
-          <label>2. tema kitabı<input id="f-book2" maxlength="200" placeholder="İsteğe bağlı"></label>
-          <p id="level-note" class="note wide-note">Sınıf düzeyi, çizelgelerin ölçütlerini ve notların hesaplanma biçimini belirler (her düzeyin kendi kaynak Excel dosyası).</p>
         </div>
       </div>
-      <div class="card subtle class-card">
-        <div class="class-switch">
-          <label id="class-picker" class="inline-label" hidden>Çalışılan sınıf<select id="class-select"></select></label>
-          <button id="new-class" class="btn">＋ Başka bir sınıf ekle</button>
-          <button id="delete-class" class="btn danger-ghost" hidden>Bu sınıfı sil</button>
+      <div class="card class-card">
+        <div class="card-title"><h2>Sınıf</h2><span class="scope-tag class">Yalnızca bu sınıf</span>
+          <div class="class-switch">
+            <button id="new-class" class="btn">＋ Başka bir sınıf ekle</button>
+            <button id="delete-class" class="btn danger-ghost" hidden>Bu sınıfı sil</button>
+          </div>
         </div>
-        <p class="note">Bilgiler hiçbir yere kaydedilmez; sayfa kapatılınca silinir. Önceki bir çalışmaya devam etmek için <button id="restore" class="btn link">yedek dosyasını açın</button>.</p>
+        <div class="form-grid four">
+          <label>Sınıf düzeyi<select id="f-level" aria-describedby="level-note"></select></label>
+          <label>Sınıf / Şube<input id="f-className" maxlength="40" placeholder="Örn. 9/A"></label>
+          <label>1. tema kitabı<input id="f-book1" maxlength="200" placeholder="İsteğe bağlı"></label>
+          <label>2. tema kitabı<input id="f-book2" maxlength="200" placeholder="İsteğe bağlı"></label>
+          <p id="level-warn" class="form-warn wide-note" role="alert" hidden></p>
+          <p id="level-note" class="note wide-note">Sınıf düzeyi, çizelgelerin ölçütlerini ve notların hesaplanma biçimini belirler (her düzeyin kendi kaynak Excel dosyası). Birden fazla sınıf eklediğinizde aralarında sayfanın üstündeki “Çalışılan sınıf” menüsüyle geçersiniz.</p>
+        </div>
+      </div>
+      <div class="card subtle">
+        <p class="note first">Bilgiler hiçbir yere kaydedilmez; sayfa kapatılınca silinir. Önceki bir çalışmaya devam etmek için <button id="restore" class="btn link">yedek dosyasını açın</button>.</p>
       </div>
     </section>
 
@@ -50,8 +62,8 @@
       <div class="card eokul-card">
         <h2>e-Okul’dan yapıştır</h2>
         <ol class="howto">
-          <li>e-Okul’da dersin <b>not giriş</b> ekranını açın. Öğrenci listesini fareyle baştan sona seçin ve <kbd>Ctrl</kbd> + <kbd>C</kbd> ile kopyalayın.</li>
-          <li>Aşağıdaki kutuya tıklayıp <kbd>Ctrl</kbd> + <kbd>V</kbd> ile yapıştırın ya da <b>Panodan al</b> düğmesine basın.</li>
+          <li>e-Okul’da dersin <b>not giriş</b> ekranını açın. Öğrenci listesini fareyle baştan sona seçin ve <kbd data-mod>Ctrl</kbd> + <kbd>C</kbd> ile kopyalayın.</li>
+          <li>Aşağıdaki kutuya tıklayıp <kbd data-mod>Ctrl</kbd> + <kbd>V</kbd> ile yapıştırın ya da <b>Panodan al</b> düğmesine basın.</li>
         </ol>
         <div class="paste-box">
           <label class="sr-only" for="eokul-text">e-Okul’dan kopyalanan liste</label>
@@ -86,8 +98,8 @@
       </header>
       <div class="view-bar">
         <button id="view-grades" class="view-btn" aria-pressed="true"><b>Performans notları</b><small>Tüm öğrencilerin notları</small></button>
-        <label class="pick p1"><span class="pick-label">1. Performans çizelgeleri <small>açılır menü</small></span><span class="pick-box"><select id="pick-p1" aria-label="1. Performans çizelgesi seçin"></select></span></label>
-        <label class="pick p2"><span class="pick-label">2. Performans çizelgeleri <small>açılır menü</small></span><span class="pick-box"><select id="pick-p2" aria-label="2. Performans çizelgesi seçin"></select></span></label>
+        <label class="pick p1"><span class="pick-label">1. Performans çizelgeleri</span><span class="pick-box"><select id="pick-p1" aria-label="1. Performans çizelgesi seçin"></select></span></label>
+        <label class="pick p2"><span class="pick-label">2. Performans çizelgeleri</span><span class="pick-box"><select id="pick-p2" aria-label="2. Performans çizelgesi seçin"></select></span></label>
       </div>
       <section class="workbook" aria-labelledby="sheet-title">
         <div class="workbook-head">
@@ -114,7 +126,8 @@
           <button id="print-summary" class="btn">Yalnızca ortak çizelgeyi yazdır</button>
           <button id="print-scales" class="btn">Yalnızca 7 ölçeği yazdır</button>
         </div>
-        <p class="note">PDF için yazdırma penceresinde hedefi “PDF olarak kaydet”, ölçeği %100 seçin ve üstbilgi/altbilgiyi kapatın. Excel dosyasında kriter hücreleri yalnızca geçerli puanları kabul eder, formüller kilitlidir.</p>
+        <p id="print-hint" class="print-hint" role="note" hidden><b>Bu tarayıcı sayfa yönünü kendisi seçemiyor.</b> Yazdırma penceresinde yönü <b>Yatay</b> yapın.</p>
+        <p class="note">Sayfalar kendiliğinden A4 yatay hazırlanır. PDF için yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin; sayfa kenarlarında tarih veya adres görünürse “Üstbilgi ve altbilgi” seçeneğini kapatın. Excel dosyasında kriter hücreleri yalnızca geçerli puanları kabul eder, formüller kilitlidir.</p>
       </div>
       <div class="card subtle">
         <div class="card-title"><h2>Sonra devam etmek için</h2><button id="backup" class="btn">Yedek indir</button></div>
@@ -143,7 +156,7 @@
 
 <dialog id="import-dialog" class="modal" aria-labelledby="import-title">
   <form method="dialog" class="modal-head"><h2 id="import-title">Dosyadan öğrenci aktar</h2><button class="btn icon" aria-label="Kapat">×</button></form>
-  <p class="modal-lead">Sütun sırası: <b>No · Adı soyadı · 1. Performans · 2. Performans</b>. Özgün ölçek dosyasında <i>Öğrenci Bilgileri</i> sayfası okunur.</p>
+  <p class="modal-lead">Sütun sırası: <b>No · Adı soyadı · 1. Performans · 2. Performans</b>. Özgün ölçek dosyasında <i>Öğrenci Bilgileri</i> sayfası okunur. Özgün ölçek dosyasının ya da bu uygulamadan indirilen Excel’in sınıf düzeyi (9, 10, 11) kendiliğinden tanınır.</p>
   <label class="drop">Excel veya CSV dosyası seçin<input id="import-file" type="file" accept=".xlsx,.csv,.tsv,.txt"></label>
   <label class="check"><input type="checkbox" id="import-scores" checked> Özgün Excel’deki kriter puanlarını da aktar</label>
   <label class="check"><input type="checkbox" id="import-replace"> Mevcut listeyi silip bununla değiştir</label>

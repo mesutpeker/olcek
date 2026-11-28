@@ -121,7 +121,8 @@ test('e-Okul copy and partial criterion entry',async()=>{
   const t='41\tÖRNEK BİR ÖĞRENCİ\t\n100\t\t\t\t\t\t\t\t100\tÖğrenci Not Bilgisi\n346\tÖRNEK İKİ\t\n\t \tÖğrenci Not Bilgisi\n1651\tÖRNEK ÜÇ ÖĞRENCİ\t\n100';
   const parsed=parseEokul(t);
   assert.deepEqual(parsed.students.map(s=>[s.no,s.name,s.grades[0]||'']),[['41','ÖRNEK BİR ÖĞRENCİ','100'],['346','ÖRNEK İKİ',''],['1651','ÖRNEK ÜÇ ÖĞRENCİ','100']]);
-  assert.equal(parsed.students[0].grades[8],'100');
+  // The last cell before "Öğrenci Not Bilgisi" is the average (Puanı), not a grade column.
+  assert.equal(parsed.students[0].average,'100');assert.deepEqual(parsed.students[0].grades,['100']);assert.deepEqual(parsed.labels,null);
   assert.throws(()=>parseEokul('41\tA\n41\tB'));
   const r=RUBRICS[2];
   assert.deepEqual(criterionValue(r,8,'16'),{value:16});assert.ok(criterionValue(r,8,'10').error);assert.ok(criterionValue(r,0,'5').error);
@@ -219,4 +220,38 @@ test('The evaluation line stays visible beside the date in small classes',()=>{
       assert.ok(values.some(v=>/^Değerlendirme/.test(v)),`${level} ${m.name}`);assert.ok(values.includes('09.10.2026'));
     }
   }
+});
+test('Source corrections all match the reference texts and reach the printed sheets',async()=>{
+  const { RUBRICS_10, RUBRICS_11 } = await import('../rubrics-10-11.js');
+  const { unusedFixes } = await import('../corrections.js');
+  assert.deepEqual(unusedFixes([...RUBRICS,...RUBRICS_10,...RUBRICS_11]),[]);
+  const students=[{id:'a',no:'1',name:'Ali Veli',p1:'80',p2:'90'}];
+  for(const level of [9,10,11]){
+    const text=JSON.stringify(reportModels({students,meta:{},level},students.map(s=>evaluateStudent(s,level))).map(m=>m.cells.map(c=>c.value)));
+    for(const typo of ['tartışırır','üretirir','kuramuştur','POTCAST','başarılır.','Sunuyorum başlıklı yazma'])assert.ok(!text.includes(typo),`${level}: ${typo}`);
+  }
+  const speak1=reportModels({students,meta:{},level:9},[evaluateStudent(students[0],9)]).find(m=>m.rubric==='speak1');
+  assert.match(speak1.cells.find(c=>c.ref==='A2').value,/Düşüncelerimi Sunuyorum başlıklı konuşma performans/);
+});
+test('Summary names stay on one line when they fit the name column',()=>{
+  const students=['Örnek Beyza Nur Kaya','Ada Nur Demirtaş','Ali Veli'].map((name,i)=>({id:String(i),no:String(i+1),name,p1:'80',p2:'90'}));
+  const summary=reportModels({students,meta:{}},students.map(s=>evaluateStudent(s))).find(m=>!m.spec);
+  for(const s of students)assert.equal(summary.cells.find(c=>c.col===3&&c.value===s.name)?.value,s.name);
+});
+test('e-Okul copy with exam detail tables (Y D K Ort.) reads the performance columns',async()=>{
+  const { parseEokul, eokulFromCells } = await import('../core.js');
+  const t=['11\tÖRNEK BİR\t','Y\tD\tK\tOrt.','54\t85\t50\t58,05','100\t\t\t\t\t\t\t\t79,0250\tÖğrenci Not Bilgisi',
+    '12\tÖRNEK İKİ\t','Y\tD\tK\tOrt.','37\t50\t70\t43,9','\t43,90\tÖğrenci Not Bilgisi',
+    '13\tÖRNEK ÜÇ\t','Y\tD\tK\tOrt.','57\tG\t50\t51,9','100\t95\t\t\t\t\t\t\t75,95\tÖğrenci Not Bilgisi',
+    '14\tÖRNEK DÖRT\t','Y\tD\tK\tOrt.','60\t60\t60\t60','\t85\t\t\t\t\t\t\t72,5\tÖğrenci Not Bilgisi'].join('\n');
+  const parsed=parseEokul(t);
+  assert.deepEqual(parsed.students.map(s=>[s.no,s.name,s.grades[0]||'',s.grades[1]||'',s.average]),[['11','ÖRNEK BİR','100','','79,0250'],['12','ÖRNEK İKİ','','','43,90'],['13','ÖRNEK ÜÇ','100','95','75,95'],['14','ÖRNEK DÖRT','','85','72,5']]);
+  assert.equal(parsed.labels[0],'1. Perf.');assert.equal(parsed.labels[1],'2. Perf.');assert.equal(parsed.skipped.length,0);
+  // The clipboard's HTML table: columns named by e-Okul's field ids or by the header row.
+  const cell=(text,key='')=>({text,key});
+  const byId=eokulFromCells([[cell('11'),cell('ÖRNEK BİR'),cell('Y D K Ort. 54 85 50 58,05','Y1'),cell('100','SZL1'),cell('','SZL2'),cell('79,0250')]]);
+  assert.deepEqual(byId.labels,['1. Perf.','2. Perf.']);assert.deepEqual(byId.students[0].grades,['100']);
+  const byHeader=eokulFromCells([[cell('Okul No'),cell('Adı Soyadı'),cell('1.Sınav'),cell('1.Perf.'),cell('2.Perf.'),cell('Puanı')],[cell('12'),cell('ÖRNEK İKİ'),cell('43,9'),cell(''),cell('85'),cell('72,5')]]);
+  assert.deepEqual(byHeader.labels,['1. Perf.','2. Perf.']);assert.deepEqual(byHeader.students[0].grades,['','85']);
+  assert.equal(eokulFromCells([[cell('12'),cell('ÖRNEK'),cell('85')]]),null);
 });

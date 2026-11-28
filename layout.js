@@ -3,6 +3,7 @@
 // a sheet has exactly as many student columns (or rows) as students on that page.
 import { levelOf, roleOf, levelPoints, DEFAULT_LEVEL } from './levels.js';
 import { TEMPLATE_SHEETS } from './template.js';
+import { fixText } from './corrections.js';
 
 export const columnName = index => { let s = ''; for (let n = index + 1; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
 const ref = (col, row) => `${columnName(col - 1)}${row}`;
@@ -57,8 +58,8 @@ const dateText = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value.split(
 const fill = (text, meta) => String(text ?? '').replace(/\{\{(\w+)\}\}/g, (_, key) => meta[key] || '……………………').replace(/\s+/g, ' ').trim();
 const SOURCE = Object.fromEntries(TEMPLATE_SHEETS.filter(s => s.spec).map(s => {
   const at = row => s.cells.find(c => c.row === row && typeof c.value === 'string' && c.value.trim())?.value || '';
-  const note = at(2).replace(/\s+/g, ' ').trim();
-  return [s.spec[0], { index: s.index, title: at(1), note: s.spec[1] === 6 ? note : note.split(/(?<=\.)\s/)[0], evaluation: s.spec[1] === 6 ? at(s.spec[2] + 1) : '' }];
+  const note = fixText(at(2).replace(/\s+/g, ' ').trim());
+  return [s.spec[0], { index: s.index, title: fixText(at(1)), note: s.spec[1] === 6 ? note : note.split(/(?<=\.)\s/)[0], evaluation: s.spec[1] === 6 ? fixText(at(s.spec[2] + 1)) : '' }];
 }));
 // 9th grade texts come from the template; the other grades carry their own source
 // texts and reuse the template sheet of the 9th grade scale with the same role.
@@ -205,8 +206,9 @@ const summaryHeaders = level => {
   const rubrics = levelOf(level).rubrics, of = p => rubrics.filter(r => r.performance === p).map(r => r.column);
   return ['SIRA NO', 'ÖĞR. NO', 'ÖĞRENCİNİN ADI VE SOYADI', ...of(1), '1. Performans Puanı', ...of(2), '2. Performans Puanı'];
 };
+const SUMMARY_NAME_MAX = 320;
 function summaryGeometry(names, f = 1, headers = summaryHeaders(DEFAULT_LEVEL)) {
-  const W = PAGE.width, nameWidth = Math.min(320, Math.max(210, ...names.flat().map(l => textWidth(l, 8 * f) + 16)));
+  const W = PAGE.width, nameWidth = Math.min(SUMMARY_NAME_MAX, Math.max(210, ...names.flat().map(l => textWidth(l, 8 * f) + 16)));
   const number = (W - 36 - 56 - nameWidth) / 9, widths = [36, 56, nameWidth, ...Array(9).fill(number)];
   const header = Math.max(...headers.map((h, i) => blockHeight(h, widths[i], 7.5 * f, true)));
   const rowHeight = lines => Math.ceil(lines * px(8 * f) * 1.15 + 4);
@@ -266,7 +268,7 @@ function summaryPage(rows, meta, pageNo, pages, name, locate, twoLines, f, lines
 export function reportModels(state, evaluations, { target = 'print' } = {}) {
   metric = METRICS[target] || METRICS.print;
   const level = levelOf(state.level);
-  const meta = { ...state.meta, level: level.level, className: (state.meta.className || '').trim() || '……', school: state.meta.school || '…………………… ANADOLU LİSESİ', teacher: state.meta.teacher || '……………………', date: dateText(state.meta.date) };
+  const meta = { ...state.meta, level: level.level, className: (state.meta.className || '').trim() || '……', school: state.meta.school || '………………………………… LİSESİ', teacher: state.meta.teacher || '……………………', date: dateText(state.meta.date) };
   const records = state.students.map((student, i) => ({ student, results: evaluations[i].map(e => e.data) })).filter(r => r.student.name.trim()).map((r, index) => ({ ...r, index, number: index + 1 }));
   if (!records.length) return [];
   const names = records.map(r => nameLines(r.student.name));
@@ -281,10 +283,12 @@ export function reportModels(state, evaluations, { target = 'print' } = {}) {
       scales.push(model);
     });
   }
-  // The whole class should stay on one summary page: try two-line names, then one-line
-  // names in the wide name column, then slightly smaller text before splitting.
+  // The whole class should stay on one summary page. Names stay on one line when every name
+  // fits the widest name column; otherwise two-line names are tried first. Then slightly
+  // smaller text before splitting.
   const single = records.map(r => [r.student.name.trim()]), N = records.length, headers = summaryHeaders(level.level);
-  const options = [1, 0.95, 0.9, 0.85, 0.8].flatMap(f => [{ twoLines: true, f }, { twoLines: false, f }]);
+  const fitsOneLine = f => Math.max(...single.map(([l]) => textWidth(l, 8 * f))) + 16 <= SUMMARY_NAME_MAX;
+  const options = [1, 0.95, 0.9, 0.85, 0.8].flatMap(f => fitsOneLine(f) ? [{ twoLines: false, f }, { twoLines: true, f }] : [{ twoLines: true, f }, { twoLines: false, f }]);
   const choice = options.find(o => summaryPerPage(o.twoLines ? names : single, o.f, headers) >= N) || { twoLines: false, f: 1 };
   const listed = choice.twoLines ? names : single, lines = summaryLines(listed);
   const summaryPages = balanced(records, summaryPerPage(listed, choice.f, headers));

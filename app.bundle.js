@@ -3515,6 +3515,58 @@
     }
   ];
 
+  // corrections.js
+  var TEXT_FIXES = [
+    // Typos (book scales of every grade, 9th grade speaking, 11th grade writing)
+    ["tart\u0131\u015F\u0131r\u0131r", "tart\u0131\u015F\u0131r"],
+    ["\xFCretirir", "\xFCretir"],
+    ["kuramu\u015Ftur", "kurmu\u015Ftur"],
+    ["olduk\xE7a ba\u015Far\u0131l\u0131r.", "olduk\xE7a ba\u015Far\u0131l\u0131d\u0131r."],
+    ["de\u011Ferlendirmemi\u015Ftir. 4 puan)", "de\u011Ferlendirmemi\u015Ftir. (4 puan)"],
+    // 9th grade, 1. Tema Konuşma: a speaking task, not a writing task
+    ["D\xFC\u015F\xFCncelerimi Sunuyorum ba\u015Fl\u0131kl\u0131 yazma performans", "D\xFC\u015F\xFCncelerimi Sunuyorum ba\u015Fl\u0131kl\u0131 konu\u015Fma performans"],
+    ["s\xFCrd\xFCrme etkili bir tamamlama", "s\xFCrd\xFCrme etkili bir \u015Fekilde tamamlama"],
+    ["d\xFCzeyde zenginle\u015Fmi\u015Ftir", "d\xFCzeyde zenginle\u015Ftirmi\u015Ftir"],
+    // 9th grade, 1. Tema Konuşma "Beden Dili": the lowest level read as a success; levels follow 2. Tema Konuşma
+    ["etkili kullanm\u0131\u015F, dinleyicilerle yeterli g\xF6z temas\u0131 kurmam\u0131\u015Ft\u0131r", "etkili kullanmam\u0131\u015F, dinleyicilerle yeterli g\xF6z temas\u0131 kurmam\u0131\u015Ft\u0131r"],
+    ["dinleyicilerle yeterli g\xF6z temas\u0131 kurmu\u015Ftur", "dinleyicilerle kabul edilebilir d\xFCzeyde g\xF6z temas\u0131 kurmu\u015Ftur"],
+    ["dinleyicilerle yeterli iyi d\xFCzeyde g\xF6z temas\u0131", "dinleyicilerle iyi d\xFCzeyde g\xF6z temas\u0131"],
+    ["dinleyicilerle \xE7ok iyi g\xF6z temas\u0131", "dinleyicilerle \xE7ok iyi d\xFCzeyde g\xF6z temas\u0131"],
+    // 9th grade, 2. Tema Konuşma
+    ["ve planlama do\u011Frultusunda", "ve plan do\u011Frultusunda"],
+    ["ger\xE7ekle\u015Ftirme istenilen \xE7ok iyi d\xFCzeyde", "ger\xE7ekle\u015Ftirme \xE7ok iyi d\xFCzeyde"],
+    ["kabul edilebilir d\xFCzeyde temas\u0131n\u0131", "kabul edilebilir d\xFCzeyde g\xF6z temas\u0131n\u0131"],
+    // 10th grade, 2. Tema Yazma: the note described the podcast task of 2. Tema Konuşma;
+    // its criteria assess an informative text turned into a literary one.
+    ["BEL\u0130RLENEN B\u0130R \u015EA\u0130R \u0130LE \u0130LG\u0130L\u0130 POTCAST HAZIRLANACAK", "SE\xC7\u0130LEN \xD6\u011ERET\u0130C\u0130 B\u0130R MET\u0130N EDEB\xCE METNE D\xD6N\xDC\u015ET\xDCR\xDCLECEK"]
+  ];
+  var CELL_FIXES = [
+    // 9th grade, 1. Tema Konuşma "Söz varlığı": the lowest level repeated "Organizasyon".
+    { rubric: "speak1", criterion: 2, level: 0, from: "Duygu ve d\xFC\u015F\xFCncelerini tutarl\u0131 bir bi\xE7imde organize edememi\u015Ftir.", to: "Ba\u011Flama uygun zengin bir kelime hazinesiyle anlat\u0131m\u0131n\u0131 zenginle\u015Ftirememi\u015Ftir." },
+    // 9th grade, 2. Tema Konuşma "Söz varlığı": a speaking task assessed a written product.
+    { rubric: "speak2", criterion: 2, from: "Yaz\u0131l\u0131 \xFCr\xFCn\xFC imge", to: "Sunumu imge" },
+    // 9th grade, 2. Tema Konuşma "İçerik kurgusu" (2nd and 3rd rows): levels copied from other criteria.
+    { rubric: "speak2", criterion: 8, level: 0, from: "Yaz\u0131l\u0131 \xFCr\xFCn\xFC imge ve \xE7a\u011Fr\u0131\u015F\u0131m de\u011Feri y\xFCksek ifadelerle yeterli d\xFCzeyde zenginle\u015Ftirmemi\u015Ftir.", to: "Sunumda a\xE7\u0131k ve \xF6rt\xFCk iletilere yer vermemi\u015Ftir." },
+    { rubric: "speak2", criterion: 8, level: 1, from: "Yaz\u0131l\u0131 \xFCr\xFCn\xFC imge ve \xE7a\u011Fr\u0131\u015F\u0131m de\u011Feri y\xFCksek ifadelerle kabul edilebilir d\xFCzeyde zenginle\u015Ftirmi\u015Ftir.", to: "Sunumda a\xE7\u0131k ve \xF6rt\xFCk iletilere kabul edilebilir d\xFCzeyde yer vermi\u015Ftir." },
+    { rubric: "speak2", criterion: 9, level: 1, from: "Gereksiz ses tekrarlar\u0131na d\xFC\u015Fmeden sunumu ak\u0131c\u0131 bir \u015Fekilde iyi d\xFCzeyde ger\xE7ekle\u015Ftirmi\u015Ftir.", to: "Sunumda kar\u015F\u0131la\u015Ft\u0131rma, betimleme, benzetme gibi d\xFC\u015F\xFCnceyi geli\u015Ftirme yollar\u0131ndan kabul edilebilir d\xFCzeyde yararlanm\u0131\u015Ft\u0131r." }
+  ];
+  var fixText = (text2) => typeof text2 === "string" ? TEXT_FIXES.reduce((t, [from, to]) => t.replaceAll(from, to), text2) : text2;
+  var cellFixes = (r, k, j) => CELL_FIXES.filter((f) => f.rubric === r.id && f.criterion === k && (f.level ?? j) === j);
+  var TEXT_KEYS = ["description", "note", "title", "evaluation", "subtitle"];
+  function applyFixes(rubrics) {
+    return rubrics.map((r) => {
+      const criteria = r.criteria.map((c, k) => ({
+        ...c,
+        label: fixText(c.label),
+        ...typeof c.note === "string" ? { note: fixText(c.note) } : {},
+        descriptions: c.descriptions.map((d, j) => fixText(cellFixes(r, k, j).reduce((t, f) => t.replace(f.from, f.to), d)))
+      }));
+      const fixed = { ...r, criteria };
+      for (const key of TEXT_KEYS) if (typeof r[key] === "string") fixed[key] = fixText(r[key]);
+      return fixed;
+    });
+  }
+
   // levels.js
   var COLUMNS = {
     speak1: ["I. Tema Konu\u015Fma (%25)", 25],
@@ -3526,7 +3578,7 @@
     observe: ["Ders \u0130\xE7i G\xF6zlem (%34)", 34]
   };
   var roleOf = (rubric) => rubric.id.split("-")[0];
-  var withColumns = (list) => list.map((r) => ({ ...r, layout: r.layout || (r.performance === 1 ? "levels" : "statements"), column: COLUMNS[roleOf(r)][0], weight: COLUMNS[roleOf(r)][1] }));
+  var withColumns = (list) => applyFixes(list).map((r) => ({ ...r, layout: r.layout || (r.performance === 1 ? "levels" : "statements"), column: COLUMNS[roleOf(r)][0], weight: COLUMNS[roleOf(r)][1] }));
   var SECOND = {
     formula: "weighted",
     column: "normalized",
@@ -3781,33 +3833,79 @@
     if (new Set(numbers).size !== numbers.length) throw new Error("Listede tekrar eden \xF6\u011Frenci numaralar\u0131 var.");
     return students2;
   }
-  function parseEokul(text2) {
-    const students2 = [], skipped = [];
-    const cellsOf = (line) => line.split("	").map((c) => c.replace(/\u00a0/g, " ").trim());
-    const gradeCells = (cells) => {
-      const list = cells.filter((c) => !/not\s*bilgisi/i.test(c));
-      while (list.length && !list.at(-1)) list.pop();
-      return list;
-    };
-    let current = null;
-    for (const raw of String(text2 || "").replace(/\r/g, "").split("\n")) {
-      const cells = cellsOf(raw);
-      if (!cells.some(Boolean)) continue;
-      if (/^\d{1,9}$/.test(cells[0]) && new RegExp("\\p{L}", "u").test(cells[1] || "") && !/not\s*bilgisi/i.test(cells[1])) {
-        current = { no: cells[0], name: cells[1].replace(/\s+/g, " "), grades: gradeCells(cells.slice(2)) };
-        students2.push(current);
-      } else if (current && !current.grades.length) current.grades = gradeCells(cells);
-      else if (!students2.length) continue;
-      else skipped.push(raw);
-    }
+  var EOKUL_COLUMNS = ["1. Perf.", "2. Perf.", "3. Perf.", "1. Uyg.", "2. Uyg.", "3. Uyg.", "Proje", "Muaf"];
+  var trimEnd = (list) => {
+    const out = [...list];
+    while (out.length && !out.at(-1)) out.pop();
+    return out;
+  };
+  function checkEokul(students2) {
     if (!students2.length) throw new Error("Listede \xF6\u011Frenci bulunamad\u0131. e-Okul\u2019daki \xF6\u011Frenci sat\u0131rlar\u0131n\u0131 numara ve adlar\u0131yla birlikte kopyalay\u0131n.");
     if (students2.length > 500) throw new Error("Bir s\u0131n\u0131fta en fazla 500 \xF6\u011Frenci olabilir.");
     const numbers = students2.map((s) => s.no);
     const repeated = numbers.find((n, i) => numbers.indexOf(n) !== i);
     if (repeated) throw new Error(`${repeated} numaras\u0131 listede birden fazla kez ge\xE7iyor.`);
     for (const s of students2) if (s.name.length > 150) throw new Error("\xD6\u011Frenci ad\u0131 \xE7ok uzun.");
-    const columns = Math.max(0, ...students2.map((s) => s.grades.length));
-    return { students: students2, columns, skipped };
+  }
+  function parseEokul(text2) {
+    const students2 = [], skipped = [];
+    const cellsOf = (line) => line.split("	").map((c) => c.replace(/\u00a0/g, " ").trim());
+    const isInfo = (c) => /not\s*bilgisi/i.test(c);
+    const isDetailHeader = (cells) => cells.some(Boolean) && cells.filter(Boolean).every((c) => new RegExp("^\\p{L}{1,4}\\.?$", "u").test(c));
+    let current = null;
+    for (const raw of String(text2 || "").replace(/\r/g, "").split("\n")) {
+      const cells = cellsOf(raw);
+      if (!cells.some(Boolean)) continue;
+      if (current?.detail) {
+        current.detail = false;
+        continue;
+      }
+      if (/^\d{1,9}$/.test(cells[0]) && new RegExp("\\p{L}{2,}", "u").test(cells[1] || "") && !isInfo(cells[1])) {
+        const rest = cells.slice(2);
+        current = { no: cells[0], name: cells[1].replace(/\s+/g, " "), line: rest.some(isInfo) ? rest.slice(0, rest.findIndex(isInfo)) : rest, info: rest.some(isInfo), detail: false };
+        students2.push(current);
+        continue;
+      }
+      if (!current) continue;
+      if (current.info) {
+        skipped.push(raw);
+        continue;
+      }
+      if (cells.some(isInfo)) {
+        current.line = cells.slice(0, cells.findIndex(isInfo));
+        current.info = true;
+        continue;
+      }
+      if (isDetailHeader(cells)) {
+        current.detail = true;
+        continue;
+      }
+      if (!current.line.some(Boolean)) current.line = cells;
+      else skipped.push(raw);
+    }
+    const width = Math.max(0, ...students2.filter((s) => s.info).map((s) => s.line.length));
+    const list = students2.map(({ no, name, line, info }) => {
+      if (!info) return { no, name, grades: trimEnd(line), average: "" };
+      const aligned = [...Array(Math.max(0, width - line.length)).fill(""), ...line];
+      return { no, name, grades: trimEnd(aligned.slice(0, -1)), average: aligned.at(-1) || "" };
+    });
+    checkEokul(list);
+    const labels = students2.every((s) => s.info) && width === EOKUL_COLUMNS.length + 1 ? EOKUL_COLUMNS : null;
+    return { students: list, columns: Math.max(0, ...list.map((s) => s.grades.length)), labels, skipped };
+  }
+  var KEY_LABELS = { SZL1: "1. Perf.", SZL2: "2. Perf.", SZL3: "3. Perf.", SZL4: "1. Uyg.", SZL5: "2. Uyg.", SZL6: "3. Uyg.", TPU: "Proje" };
+  var headerLabel = (text2) => String(text2 || "").replace(/\s+/g, " ").trim().replace(/^(\d)\.\s*/, "$1. ");
+  function eokulFromCells(rows) {
+    const isStudent = (r) => /^\d{1,9}$/.test(r[0]?.text.trim() || "") && new RegExp("\\p{L}{2,}", "u").test(r[1]?.text || "");
+    const students2 = rows.filter(isStudent);
+    if (!students2.length) return null;
+    const header = rows.find((r) => r.some((c) => /ad[ıi]\s*soyad/i.test(c.text)));
+    const labelAt = (i) => KEY_LABELS[students2[0][i]?.key] || (header?.[i] ? headerLabel(header[i].text) : "");
+    const cols = students2[0].map((_, i) => i).filter((i) => i > 1 && /^(\d\. (Perf|Uyg)\.?|Proje)$/i.test(labelAt(i)));
+    if (!cols.length) return null;
+    const list = students2.map((r) => ({ no: r[0].text.trim(), name: r[1].text.replace(/\s+/g, " ").trim(), grades: trimEnd(cols.map((i) => r[i]?.text.trim() || "")), average: "" }));
+    checkEokul(list);
+    return { students: list, columns: cols.length, labels: cols.map(labelAt), skipped: [] };
   }
 
   // template.js
@@ -3874,8 +3972,8 @@
   var fill = (text2, meta) => String(text2 ?? "").replace(/\{\{(\w+)\}\}/g, (_, key) => meta[key] || "\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026").replace(/\s+/g, " ").trim();
   var SOURCE = Object.fromEntries(TEMPLATE_SHEETS.filter((s) => s.spec).map((s) => {
     const at = (row) => s.cells.find((c) => c.row === row && typeof c.value === "string" && c.value.trim())?.value || "";
-    const note = at(2).replace(/\s+/g, " ").trim();
-    return [s.spec[0], { index: s.index, title: at(1), note: s.spec[1] === 6 ? note : note.split(new RegExp("(?<=\\.)\\s"))[0], evaluation: s.spec[1] === 6 ? at(s.spec[2] + 1) : "" }];
+    const note = fixText(at(2).replace(/\s+/g, " ").trim());
+    return [s.spec[0], { index: s.index, title: fixText(at(1)), note: s.spec[1] === 6 ? note : note.split(new RegExp("(?<=\\.)\\s"))[0], evaluation: s.spec[1] === 6 ? fixText(at(s.spec[2] + 1)) : "" }];
   }));
   var texts = (r) => SOURCE[r.id] || { index: SOURCE[roleOf(r)].index, title: r.title, note: r.note, evaluation: r.evaluation || "" };
   var SUMMARY_INDEX = 5;
@@ -4031,8 +4129,9 @@ ${r.subtitle}` : ""}`;
     const rubrics = levelOf(level2).rubrics, of = (p) => rubrics.filter((r) => r.performance === p).map((r) => r.column);
     return ["SIRA NO", "\xD6\u011ER. NO", "\xD6\u011ERENC\u0130N\u0130N ADI VE SOYADI", ...of(1), "1. Performans Puan\u0131", ...of(2), "2. Performans Puan\u0131"];
   };
+  var SUMMARY_NAME_MAX = 320;
   function summaryGeometry(names, f = 1, headers = summaryHeaders(DEFAULT_LEVEL)) {
-    const W = PAGE.width, nameWidth = Math.min(320, Math.max(210, ...names.flat().map((l) => textWidth(l, 8 * f) + 16)));
+    const W = PAGE.width, nameWidth = Math.min(SUMMARY_NAME_MAX, Math.max(210, ...names.flat().map((l) => textWidth(l, 8 * f) + 16)));
     const number = (W - 36 - 56 - nameWidth) / 9, widths = [36, 56, nameWidth, ...Array(9).fill(number)];
     const header = Math.max(...headers.map((h, i) => blockHeight(h, widths[i], 7.5 * f, true)));
     const rowHeight = (lines) => Math.ceil(lines * px(8 * f) * 1.15 + 4);
@@ -4089,7 +4188,7 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
   function reportModels(state, evaluations2, { target = "print" } = {}) {
     metric = METRICS[target] || METRICS.print;
     const level2 = levelOf(state.level);
-    const meta = { ...state.meta, level: level2.level, className: (state.meta.className || "").trim() || "\u2026\u2026", school: state.meta.school || "\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026 ANADOLU L\u0130SES\u0130", teacher: state.meta.teacher || "\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026", date: dateText(state.meta.date) };
+    const meta = { ...state.meta, level: level2.level, className: (state.meta.className || "").trim() || "\u2026\u2026", school: state.meta.school || "\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026 L\u0130SES\u0130", teacher: state.meta.teacher || "\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026", date: dateText(state.meta.date) };
     const records = state.students.map((student, i) => ({ student, results: evaluations2[i].map((e2) => e2.data) })).filter((r) => r.student.name.trim()).map((r, index) => ({ ...r, index, number: index + 1 }));
     if (!records.length) return [];
     const names = records.map((r) => nameLines(r.student.name));
@@ -4105,7 +4204,8 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       });
     }
     const single = records.map((r) => [r.student.name.trim()]), N = records.length, headers = summaryHeaders(level2.level);
-    const options = [1, 0.95, 0.9, 0.85, 0.8].flatMap((f) => [{ twoLines: true, f }, { twoLines: false, f }]);
+    const fitsOneLine = (f) => Math.max(...single.map(([l]) => textWidth(l, 8 * f))) + 16 <= SUMMARY_NAME_MAX;
+    const options = [1, 0.95, 0.9, 0.85, 0.8].flatMap((f) => fitsOneLine(f) ? [{ twoLines: false, f }, { twoLines: true, f }] : [{ twoLines: true, f }, { twoLines: false, f }]);
     const choice = options.find((o) => summaryPerPage(o.twoLines ? names : single, o.f, headers) >= N) || { twoLines: false, f: 1 };
     const listed = choice.twoLines ? names : single, lines = summaryLines(listed);
     const summaryPages = balanced(records, summaryPerPage(listed, choice.f, headers));
@@ -4132,7 +4232,7 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
         else if (entry.error) issues.push(`${s.name || i + 1}: ${j + 1}. performans notu ge\xE7ersiz.`);
         else if (entry.data) {
           grades++;
-          if (!isAccepted(s, entry.data, j + 1, state.policy || "rounded")) issues.push(`${s.name}: ${j + 1}. performans i\xE7in ${format(entry.data.target)} girildi, Excel ${format(entry.data.result)} hesaplayacak. Onaylay\u0131n veya notu de\u011Fi\u015Ftirin.`);
+          if (!isAccepted(s, entry.data, j + 1, state.policy || "rounded")) issues.push(`${s.name}: ${j + 1}. performans i\xE7in ${format(entry.data.target)} girildi; \xE7\u0131kt\u0131ya ${format(entry.data.result)} yaz\u0131lacak. Onaylay\u0131n veya notu de\u011Fi\u015Ftirin.`);
         }
       });
     });
@@ -4472,6 +4572,14 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     scoreValue.textContent = JSON.stringify(state.students.filter((s) => s.name.trim()).map((s) => [s.manual1 || null, s.manual2 || null]));
     scores.appendChild(scoreValue);
     properties.documentElement.appendChild(scores);
+    const levelProperty = properties.createElementNS(properties.documentElement.namespaceURI, "property");
+    levelProperty.setAttribute("fmtid", "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}");
+    levelProperty.setAttribute("pid", "4");
+    levelProperty.setAttribute("name", "OlcekLevel");
+    const levelValue = properties.createElementNS("http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes", "vt:lpwstr");
+    levelValue.textContent = String(state.level || DEFAULT_LEVEL);
+    levelProperty.appendChild(levelValue);
+    properties.documentElement.appendChild(levelProperty);
     zip.file("docProps/custom.xml", serialize(properties));
     const rootRels = parse(await zip.file("_rels/.rels").async("string"));
     const customRel = rootRels.createElementNS(rootRels.documentElement.namespaceURI, "Relationship");
@@ -4515,17 +4623,17 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       return doc;
     };
     if (zip.file("docProps/custom.xml")) {
-      const props = await read("docProps/custom.xml");
-      const input = [...props.getElementsByTagNameNS("*", "property")].find((p) => p.getAttribute("name") === "OlcekInputs");
+      const props = await read("docProps/custom.xml"), property = (name) => [...props.getElementsByTagNameNS("*", "property")].find((p) => p.getAttribute("name") === name);
+      const input = property("OlcekInputs");
       if (input) {
         const rows2 = JSON.parse(input.textContent);
         if (!Array.isArray(rows2) || rows2.some((r) => !Array.isArray(r))) throw new Error("Excel giri\u015F bilgileri okunamad\u0131.");
-        const list = studentsFromRows(rows2), saved = [...props.getElementsByTagNameNS("*", "property")].find((p) => p.getAttribute("name") === "OlcekScores");
+        const list = studentsFromRows(rows2), saved = property("OlcekScores"), stored = Number(property("OlcekLevel")?.textContent.trim()), fileLevel = isLevel(stored) ? stored : null, used2 = fileLevel || level2;
         const manual = saved ? JSON.parse(saved.textContent) : [];
         if (Array.isArray(manual) && manual.length === list.length) list.forEach((s, i) => {
-          for (const p of [1, 2]) if (validShape(manual[i]?.[p - 1], p, level2)) s[`manual${p}`] = manual[i][p - 1];
+          for (const p of [1, 2]) if (validShape(manual[i]?.[p - 1], p, used2)) s[`manual${p}`] = manual[i][p - 1];
         });
-        return list;
+        return { students: list, level: fileLevel };
       }
     }
     const texts2 = (el) => [...el.getElementsByTagName("t")].map((n) => n.textContent).join("");
@@ -4554,30 +4662,42 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       const last = r.findLastIndex((v) => v !== void 0);
       return r.slice(0, last + 1);
     }));
-    if (!withScores || chosen.getAttribute("name") !== "\xD6\u011Frenci Bilgileri") return students2;
+    const norm = (v) => String(v ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase("tr-TR");
+    let detected = null;
+    for (const l of LEVEL_IDS) {
+      const r = rubricsFor(1, l)[0], sheet3 = sheets.find((s) => sameName(s.getAttribute("name"), scoreSheet(r)[0]));
+      if (!sheet3) continue;
+      const first = await sheetCells(sheet3), row = r.criteria[0].sourceRow;
+      if ([1, 2, 3].some((col) => norm(first.get(`${col},${row}`)) === norm(r.criteria[0].label))) {
+        detected = l;
+        break;
+      }
+    }
+    const used = detected || level2;
+    if (!withScores || chosen.getAttribute("name") !== "\xD6\u011Frenci Bilgileri") return { students: students2, level: detected };
     const rosterRows = rows.map((r, i) => ({ name: String(r[3] ?? "").trim(), row: i + 1 })).filter((r) => r.row >= 4 && r.name);
     const scale = {};
-    for (const r of [...rubricsFor(1, level2), ...rubricsFor(2, level2)]) {
+    for (const r of [...rubricsFor(1, used), ...rubricsFor(2, used)]) {
       const sheet3 = sheets.find((s) => sameName(s.getAttribute("name"), scoreSheet(r)[0]));
       if (sheet3) scale[r.id] = await sheetCells(sheet3);
     }
-    return students2.map((student) => {
+    return { level: detected, students: students2.map((student) => {
       const roster = rosterRows.find((r) => r.name === student.name);
       if (!roster) return student;
       const offset = roster.row - 4, result = { ...student };
       for (const p of [1, 2]) {
         const scores = {};
-        for (const r of rubricsFor(p, level2)) {
+        for (const r of rubricsFor(p, used)) {
           const col = scoreSheet(r)[1] + offset, sheet3 = scale[r.id];
           scores[r.id] = r.criteria.map((c) => sheet3 ? Number(sheet3.get(`${col},${c.sourceRow}`)) : NaN);
         }
-        if (validScores(scores, p, level2)) {
+        if (validScores(scores, p, used)) {
           result[`manual${p}`] = scores;
-          result[`p${p}`] = format(calculate(scores, p, level2).result);
+          result[`p${p}`] = format(calculate(scores, p, used).result);
         }
       }
       return result;
-    });
+    }) };
   }
 
   // app.js
@@ -4586,7 +4706,7 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
   var esc = escapeHTML2;
   var KEY = "olcek-v2";
   var OLD_KEY = "olcek-workspace-v1";
-  var EOKUL_KEY = "olcek-eokul-columns";
+  var EOKUL_KEY = "olcek-eokul-columns-v2";
   var MAX_STUDENTS = 500;
   var MAX_CLASSES = 60;
   var uid = () => globalThis.crypto?.randomUUID?.() ?? `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -4632,7 +4752,7 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     return { version: 2, profile: cleanProfile(saved.profile || {}), activeId: classes.some((c) => c.id === saved.activeId) ? saved.activeId : classes[0].id, classes };
   }
   function loadWorkspace() {
-    for (const key of [KEY, OLD_KEY, "olcek_app_data_v2", "olcek_app_data_v1"]) {
+    for (const key of [KEY, OLD_KEY, "olcek_app_data_v2", "olcek_app_data_v1", "olcek-eokul-columns"]) {
       try {
         localStorage.removeItem(key);
         sessionStorage.removeItem(key);
@@ -4672,6 +4792,27 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
   var hasWork = () => ws.classes.some((c) => c.students.some((s) => !isBlank(s)));
   function save() {
     renderSteps();
+  }
+  var backupState = null;
+  var backupTime = "";
+  var workJSON = () => JSON.stringify({ profile: ws.profile, classes: ws.classes });
+  function renderBackup() {
+    const button = $("backup-top"), work = hasWork();
+    button.hidden = !work;
+    if (work) {
+      const saved = backupState === workJSON();
+      button.classList.toggle("saved", saved);
+      button.innerHTML = saved ? `\u2713 Yedek g\xFCncel${backupTime ? ` \xB7 ${backupTime}` : ""}` : `<span>${backupState ? "Son yedekten sonra de\u011Fi\u015Fiklik var" : "Yedek al\u0131nmad\u0131"}</span><b>Yedek indir</b>`;
+      button.title = "B\xFCt\xFCn s\u0131n\u0131flar\u0131 i\xE7eren yedek dosyas\u0131n\u0131 indirir; 1. ad\u0131mdaki \u201Cyedek dosyas\u0131n\u0131 a\xE7\u0131n\u201D ba\u011Flant\u0131s\u0131yla geri y\xFCklenir.";
+    }
+    $("topbar").hidden = $("class-picker").hidden && button.hidden;
+  }
+  function downloadBackup() {
+    download(new Blob([JSON.stringify(ws, null, 2)], { type: "application/json" }), `olcek-yedek-${today()}.json`);
+    backupState = workJSON();
+    backupTime = (/* @__PURE__ */ new Date()).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    renderBackup();
+    toast("Yedek indirildi. Devam etmek i\xE7in 1. ad\u0131mdaki \u201Cyedek dosyas\u0131n\u0131 a\xE7\u0131n\u201D ba\u011Flant\u0131s\u0131n\u0131 kullan\u0131n.");
   }
   function toast(message, action) {
     const el = $("toast");
@@ -4714,9 +4855,9 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       case "manual":
         return `<span class="chip manual" title="Not, girilen kriter puanlar\u0131ndan hesapland\u0131">\u270E Kriterlerden</span>`;
       case "accepted":
-        return `<span class="chip soft" title="Girilen ${format(st.target)}; Excel sonucu ${format(st.result)} onayland\u0131">Excel ${format(st.result)} \u2713</span>`;
+        return `<span class="chip soft" title="Girilen ${format(st.target)}; \xE7\u0131kt\u0131ya ${format(st.result)} yaz\u0131lacak (onayland\u0131). De\u011Fi\u015Ftirmek i\xE7in notu yeniden yaz\u0131n.">\xC7\u0131kt\u0131da ${format(st.result)} \u2713</span>`;
       case "pending":
-        return `<button class="chip warn" data-accept="${p}" title="${esc(st.belowMin ? `\xD6l\xE7eklerle en d\xFC\u015F\xFCk ${format(st.min)} \xFCretilebilir. G\xF6revi yapmayan \xF6\u011Frencinin notunu bo\u015F b\u0131rak\u0131n.` : `Girilen ${format(st.target)} tam \xFCretilemiyor.`)} Onaylamak i\xE7in t\u0131klay\u0131n.">Excel ${format(st.result)} \xB7 Onayla</button>`;
+        return `<button class="chip warn" data-accept="${p}" title="${esc(`${st.belowMin ? `\xD6l\xE7eklerle en d\xFC\u015F\xFCk ${format(st.min)} \xFCretilebilir; g\xF6revi yapmayan \xF6\u011Frencinin notunu bo\u015F b\u0131rak\u0131n.` : `Girilen ${format(st.target)} \xF6l\xE7eklerle tam \xFCretilemiyor.`} Onaylarsan\u0131z \xE7\u0131kt\u0131ya ${format(st.result)} yaz\u0131l\u0131r.`)}">\xC7\u0131kt\u0131da ${format(st.result)} \xB7 Onayla</button>`;
       default:
         return "";
     }
@@ -4728,13 +4869,17 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     const listed = students().map((s, i) => [s, i]).filter(([s]) => !isBlank(s));
     const missing = [!cls().name.trim() && "s\u0131n\u0131f ad\u0131", !p.school.trim() && "okul ad\u0131", !p.teacher.trim() && "\xF6\u011Fretmen ad\u0131"].filter(Boolean);
     const graded = listed.filter(([s, i]) => [1, 2].some((q) => evaluations[i]?.[q - 1]?.data) && ![1, 2].some((q) => needsWork(gradeStatus2(s, evaluations[i][q - 1], q).kind))).length;
+    const mismatch = levelMismatch(), ready = graded && !issues.length && !blocked();
     const info = [
-      { text: missing.length ? `Eksik: ${missing.join(", ")}` : `${level().name} \xB7 ${cls().name.trim()} \xB7 ${p.school}`, state: missing.length ? "todo" : "done" },
+      { text: missing.length ? `Eksik: ${missing.join(", ")}` : mismatch ? "S\u0131n\u0131f ad\u0131 ile d\xFCzey uyu\u015Fmuyor" : `${level().name} \xB7 ${cls().name.trim()} \xB7 ${p.school}`, state: missing.length ? "todo" : mismatch ? "warn" : "done" },
       { text: listed.length ? `${listed.length} \xF6\u011Frenci` : "Liste bo\u015F", state: listed.length ? "done" : "todo" },
-      { text: !listed.length ? "\xD6nce \xF6\u011Frenci ekleyin" : issues.length ? `${issues.length} not kontrol bekliyor` : graded ? `${graded} \xF6\u011Frenci haz\u0131r` : "Notlar\u0131 girin", state: !listed.length ? "idle" : issues.length ? "warn" : graded ? "done" : "todo" },
-      { text: !graded ? "Notlardan sonra" : issues.length ? "\xD6nce uyar\u0131lar\u0131 giderin" : "Haz\u0131r", state: graded && !issues.length ? "done" : "idle" }
+      { text: !listed.length ? "\xD6nce \xF6\u011Frenci ekleyin" : issues.length ? `${issues.length} madde kontrol bekliyor` : graded ? `${graded} \xF6\u011Frenci haz\u0131r` : "Notlar\u0131 girin", state: !listed.length ? "idle" : issues.length ? "warn" : graded ? "done" : "todo" },
+      { text: !graded ? "Notlardan sonra" : ready ? "Haz\u0131r" : "\xD6nce uyar\u0131lar\u0131 giderin", state: ready ? "done" : "idle" }
     ];
-    $("stepper").innerHTML = STEPS.map((title, i) => `<li><button class="step ${info[i].state}${step === i + 1 ? " current" : ""}" data-step="${i + 1}" ${step === i + 1 ? 'aria-current="step"' : ""}><span class="step-n">${info[i].state === "done" && step !== i + 1 ? "\u2713" : i + 1}</span><span class="step-t"><b>${title}</b><small>${esc(info[i].text)}</small></span></button></li>`).join("");
+    $("stepper").innerHTML = STEPS.map((title, i) => `<li><button class="step ${info[i].state}${step === i + 1 ? " current" : ""}" data-step="${i + 1}" title="${esc(`${title}: ${info[i].text}`)}" ${step === i + 1 ? 'aria-current="step"' : ""}><span class="step-n">${info[i].state === "done" && step !== i + 1 ? "\u2713" : i + 1}</span><span class="step-t"><b>${title}</b><small>${esc(info[i].text)}</small></span></button></li>`).join("");
+    $("level-warn").textContent = mismatch;
+    $("level-warn").hidden = !mismatch;
+    renderBackup();
     $("step-prev").hidden = step === 1;
     $("step-next").hidden = step === STEPS.length;
     $("step-next").textContent = step < STEPS.length ? `\u0130leri: ${STEPS[step]} \u2192` : "";
@@ -4782,13 +4927,15 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     body.classList.toggle("is-rubric", Boolean(r));
     if (!r) {
       $("sheet-title").textContent = `${classLabel()} \xB7 Performans notlar\u0131`;
-      $("sheet-desc").textContent = "Her \xF6\u011Frencinin 1. ve 2. performans notunu yaz\u0131n. Sat\u0131rdaki \u201C\xD6l\xE7ekler\u201D ba\u011Flant\u0131s\u0131 \xF6\u011Frencinin b\xFCt\xFCn kriterlerini a\xE7ar.";
+      $("sheet-desc").textContent = "Her \xF6\u011Frencinin 1. ve 2. performans notunu yaz\u0131n. Sat\u0131rdaki \u201CKriterler\u201D ba\u011Flant\u0131s\u0131 \xF6\u011Frencinin b\xFCt\xFCn kriter puanlar\u0131n\u0131 a\xE7ar.";
       renderGrades();
     } else {
       const share2 = `%${r.weight}\u2019${r.weight === 25 ? "i" : "\xFC"}`, scaled2 = level().performances[r.performance].column === "normalized";
       const part = `${r.performance}. performans\u0131n ${share2}${scaled2 ? " (100\u2019l\xFCk kar\u015F\u0131l\u0131\u011F\u0131)" : ""}`;
       $("sheet-title").textContent = `${classLabel()} \xB7 ${r.name}`;
-      $("sheet-desc").textContent = `${r.criteria.length} kriter \xB7 ge\xE7erli puanlar ${[...new Set(r.criteria.map((c) => pointsText(c)))].join(" / ")} \xB7 toplam ${r.min}\u2013${r.max} \xB7 ${part}. Gri puanlar nottan otomatik da\u011F\u0131t\u0131ld\u0131; bir puan\u0131 de\u011Fi\u015Ftirdi\u011Finizde not kriterlerden hesaplan\u0131r.`;
+      const bandSets = [...new Map(r.criteria.filter((c) => c.ranges).map((c) => [JSON.stringify(c.ranges), c])).values()];
+      const points = bandSets.length ? `d\xFCzey aral\u0131klar\u0131 ${bandSets.map((c) => `${c.points.at(-1)} puanl\u0131k \xF6l\xE7\xFCtlerde ${c.ranges.map(([a, b]) => `${a}\u2013${b}`).join(" \xB7 ")}`).join("; ")}` : `ge\xE7erli puanlar ${[...new Set(r.criteria.map((c) => pointsText(c)))].join(" / ")}`;
+      $("sheet-desc").textContent = `${r.criteria.length} kriter \xB7 ${points} \xB7 toplam ${r.min}\u2013${r.max} \xB7 ${part}. Gri puanlar nottan otomatik da\u011F\u0131t\u0131ld\u0131; bir puan\u0131 de\u011Fi\u015Ftirdi\u011Finizde not kriterlerden hesaplan\u0131r.`;
       renderRubric(r);
     }
     renderFoot();
@@ -4802,13 +4949,14 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       });
       return v.length ? format(Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10) : "\u2014";
     };
-    const legend = rubricById(sheet2) ? "" : '<span><span class="chip ok">\u2713</span> Excel ayn\u0131 notu verir</span><span><span class="chip manual">\u270E Kriterlerden</span> kriterlerden hesapland\u0131</span><span class="hint-k">Excel\u2019den s\xFCtun yap\u0131\u015Ft\u0131r\u0131labilir \xB7 <kbd>Enter</kbd> alt sat\u0131ra ge\xE7er</span>';
+    const r = rubricById(sheet2);
+    const legend = r ? `<span><span class="sw auto"></span> Nottan otomatik da\u011F\u0131t\u0131ld\u0131</span><span><span class="sw man"></span> Elle girildi</span><span><span class="sw empty"></span> Bo\u015F</span>${r.criteria.some((c) => c.ranges) ? r.levels.map((name, m) => `<span><span class="sw lvl" data-level="${m}"></span> ${esc(name)}</span>`).join("") : ""}<span class="hint-k">Rakam yaz\u0131nca sonraki kritere ge\xE7er \xB7 Excel\u2019den blok yap\u0131\u015Ft\u0131r\u0131labilir</span>` : '<span><span class="chip ok">\u2713</span> Excel ayn\u0131 notu verir</span><span><span class="chip manual">\u270E Kriterlerden</span> kriterlerden hesapland\u0131 (\u21BA notu yazmaya d\xF6ner)</span><span class="hint-k">Excel\u2019den s\xFCtun yap\u0131\u015Ft\u0131r\u0131labilir \xB7 <kbd>Enter</kbd> alt sat\u0131ra ge\xE7er</span>';
     $("sheet-foot").innerHTML = `<div class="legend">${legend}</div><div class="avgs">S\u0131n\u0131f ortalamas\u0131 <b class="p1">1. P: ${avg(1)}</b><b class="p2">2. P: ${avg(2)}</b></div>`;
   }
   function gradeRow(s, i) {
     const label = { no: "\xF6\u011Frenci numaras\u0131", name: "ad\u0131 ve soyad\u0131", p1: "1. performans notu", p2: "2. performans notu" };
     const input = (k) => `<input data-field="${k}" value="${esc(s[k])}" aria-label="${i + 1}. sat\u0131r ${label[k]}" ${k === "no" ? 'maxlength="30" inputmode="numeric" placeholder="No"' : k === "name" ? 'maxlength="150" placeholder="Ad\u0131 ve soyad\u0131"' : 'maxlength="6" inputmode="decimal" placeholder="\u2014" autocomplete="off"'}>`;
-    return `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no">${input("no")}</td><td class="c-name">${input("name")}</td>${[1, 2].map((p) => `<td class="c-grade p${p}" data-label="${p}. Performans"><div class="grade-cell">${input(`p${p}`)}<span class="status" data-status="${p}"></span></div></td>`).join("")}<td class="c-act"><button class="btn link" data-open>\xD6l\xE7ekler</button><button class="btn icon subtle" data-remove aria-label="${i + 1}. sat\u0131r\u0131 sil" title="Sil">\xD7</button></td></tr>`;
+    return `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no">${input("no")}</td><td class="c-name">${input("name")}</td>${[1, 2].map((p) => `<td class="c-grade p${p}" data-label="${p}. Performans"><div class="grade-cell">${input(`p${p}`)}<span class="status" data-status="${p}"></span></div></td>`).join("")}<td class="c-act"><button class="btn link" data-open title="\xD6\u011Frencinin yedi \xF6l\xE7ekteki b\xFCt\xFCn kriter puanlar\u0131n\u0131 a\xE7ar">Kriterler</button><button class="btn icon subtle" data-remove aria-label="${i + 1}. sat\u0131r\u0131 sil" title="Sil">\xD7</button></td></tr>`;
   }
   var emptyState = () => `<div class="empty-state"><h2>${cls().name.trim() ? `${esc(cls().name.trim())} s\u0131n\u0131f\u0131nda hen\xFCz \xF6\u011Frenci yok` : "Hen\xFCz \xF6\u011Frenci yok"}</h2><p>\xD6nce 2. ad\u0131mda \xF6\u011Frenci listesini e-Okul\u2019dan aktar\u0131n.</p><div><button class="btn primary" data-empty="eokul">\u2190 \xD6\u011Frenci listesine git</button><button class="btn" data-empty="add">Tek tek ekle</button></div></div>`;
   function renderGrades() {
@@ -4825,19 +4973,22 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       const input = row.querySelector(`[data-field="p${p}"]`), st = gradeStatus2(s, evaluations[i][p - 1], p);
       if (document.activeElement !== input && input.value !== s[`p${p}`]) input.value = s[`p${p}`];
       input.setAttribute("aria-invalid", st.kind === "error");
+      const manual = Boolean(s[`manual${p}`]);
+      input.readOnly = manual;
+      input.title = manual ? "Bu not kriter puanlar\u0131ndan hesaplan\u0131yor. Notu kendiniz yazmak i\xE7in yan\u0131ndaki \u21BA d\xFC\u011Fmesine bas\u0131n." : "";
       input.classList.toggle("manual", st.kind === "manual" || st.kind === "incomplete");
       input.placeholder = st.kind === "incomplete" ? "\u2026" : "\u2014";
-      row.querySelector(`[data-status="${p}"]`).innerHTML = statusHTML(s, evaluations[i][p - 1], p);
+      row.querySelector(`[data-status="${p}"]`).innerHTML = statusHTML(s, evaluations[i][p - 1], p) + (manual ? `<button class="btn icon subtle reset" data-reset-grade="${p}" title="Kriter puanlar\u0131n\u0131 silip notu kendiniz yaz\u0131n (geri al\u0131nabilir)" aria-label="${p}. performans: kriterleri silip notu yaz">\u21BA</button>` : "");
     }
     row.querySelector('[data-field="name"]').setAttribute("aria-invalid", Boolean(!s.name.trim() && !isBlank(s)));
   }
-  function markDuplicates() {
+  function markDuplicates(selector = '#rows [data-field="no"]') {
     const counts = /* @__PURE__ */ new Map();
     for (const s of students()) {
       const n = s.no.trim();
       if (n) counts.set(n, (counts.get(n) || 0) + 1);
     }
-    document.querySelectorAll('#rows [data-field="no"]').forEach((input, i) => {
+    document.querySelectorAll(selector).forEach((input, i) => {
       const n = students()[i]?.no.trim(), dup = Boolean(n && counts.get(n) > 1);
       input.setAttribute("aria-invalid", dup);
       input.title = dup ? "Bu numara listede birden fazla kez var." : "";
@@ -4849,6 +5000,7 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     $("class-picker").hidden = ws.classes.length < 2;
     $("delete-class").hidden = ws.classes.length < 2;
     $("new-class").disabled = ws.classes.length >= MAX_CLASSES;
+    $("topbar").hidden = $("class-picker").hidden && $("backup-top").hidden;
   }
   function renderAll() {
     evaluateAll();
@@ -4902,6 +5054,10 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     delete s[`accepted${p}`];
     const entry = evaluateStudent2(s)[p - 1];
     s[`p${p}`] = entry.data ? format(entry.data.result) : "";
+    changed(i);
+  }
+  function acceptGrade(i, p) {
+    students()[i][`accepted${p}`] = evaluations[i][p - 1].data.result;
     changed(i);
   }
   function clearManual(i, p) {
@@ -4971,6 +5127,28 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       }
     }
   });
+  var replacesOnEntry = (el) => el?.matches?.('input[data-k], input[data-field="p1"], input[data-field="p2"], .lvl-input');
+  for (const host of [body, $("drawer-body")]) {
+    host.addEventListener("mousedown", (event) => {
+      const input = event.target;
+      if (replacesOnEntry(input) && document.activeElement !== input) input.dataset.clicked = "1";
+    });
+    host.addEventListener("focusin", (event) => {
+      if (replacesOnEntry(event.target)) event.target.select();
+    });
+    host.addEventListener("mouseup", (event) => {
+      const input = event.target;
+      if (!input.dataset?.clicked) return;
+      delete input.dataset.clicked;
+      if (input.selectionStart === input.selectionEnd) {
+        event.preventDefault();
+        input.select();
+      }
+    });
+    host.addEventListener("focusout", (event) => {
+      delete event.target.dataset?.clicked;
+    });
+  }
   body.addEventListener("focusout", (event) => {
     const input = event.target;
     if (input.dataset?.k === void 0 || input.getAttribute("aria-invalid") !== "true") return;
@@ -4986,7 +5164,7 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     event.preventDefault();
     let grid = raw.replace(/\r/g, "").replace(/\n+$/, "").split("\n").map((line) => line.split("	").map((v) => v.trim()));
     if (input.dataset.k !== void 0) return pasteScores(grid, indexOf(row.dataset.id), Number(input.dataset.k));
-    if (/not\s*bilgisi/i.test(raw)) return openEokul(raw);
+    if (/not\s*bilgisi/i.test(raw)) return openEokul(raw, event.clipboardData?.getData("text/html") || "");
     if (grid[0].some((v) => /soyad|performans|öğrenci\s*no/i.test(v))) grid = grid.slice(1);
     const start = indexOf(row.dataset.id), col = FIELDS.indexOf(input.dataset.field);
     if (start + grid.length > MAX_STUDENTS) return toast(`Bir s\u0131n\u0131fta en fazla ${MAX_STUDENTS} \xF6\u011Frenci olabilir.`);
@@ -5023,10 +5201,11 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       if (!isBlank(s)) undoable(`${s.name.trim() || "\xD6\u011Frenci"} silindi.`, restore);
     } else if (event.target.closest("[data-open]")) openDrawer(i);
     else if (event.target.closest("[data-reset]")) clearManual(i, rubricById(sheet2).performance);
-    else if (event.target.closest("[data-accept]")) {
-      const p = event.target.closest("[data-accept]").dataset.accept;
-      s[`accepted${p}`] = evaluations[i][p - 1].data.result;
-      changed(i);
+    else if (event.target.closest("[data-accept]")) acceptGrade(i, Number(event.target.closest("[data-accept]").dataset.accept));
+    else if (event.target.closest("[data-reset-grade]")) {
+      const p = Number(event.target.closest("[data-reset-grade]").dataset.resetGrade);
+      clearManual(i, p);
+      focusCell(indexOf(s.id), `p${p}`);
     }
   });
   function sortBy(key) {
@@ -5055,8 +5234,13 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     const p = r.performance;
     const heads = r.criteria.map((c, k) => {
       const sub = c.note || (c.descriptions.length ? stripPoints(c.descriptions.at(-1)) : "");
-      return `<th class="crit" title="${esc(`K${k + 1}. ${c.label}${sub ? ` \u2014 ${sub}` : ""}
-Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.label)}</span><small>${pointsText(c)}</small></th>`;
+      const repeated = r.criteria[k - 1]?.label === c.label || r.criteria[k + 1]?.label === c.label;
+      const hint = repeated && c.descriptions.length ? `${stripPoints(c.descriptions[0]).split(/\s+/).slice(0, 4).join(" ")}\u2026` : "";
+      const bands = c.ranges ? `<small class="bands">${c.ranges.map(([a, b]) => `${a}\u2013${b}`).join(" \xB7 ")}</small>` : `<small>${pointsText(c)}</small>`;
+      const levels = c.ranges ? `
+D\xFCzeyler: ${c.ranges.map(([a, b], m) => `${r.levels[m]} ${a}\u2013${b}`).join(" \xB7 ")}` : "";
+      return `<th class="crit${repeated ? " repeated" : ""}" title="${esc(`K${k + 1}. ${c.label}${sub ? ` \u2014 ${sub}` : ""}
+Ge\xE7erli puanlar: ${pointsText(c, ", ")}${levels}`)}"><b>K${k + 1}</b><span>${esc(c.label)}</span>${hint ? `<i>${esc(hint)}</i>` : ""}${bands}</th>`;
     }).join("");
     body.innerHTML = `<div class="rubric-scroll"><table class="grid rubric-grid p${p}"><thead><tr><th class="c-idx">#</th><th class="c-student">\xD6\u011Frenci</th>${heads}<th class="c-sum">Toplam<small>${r.min}\u2013${r.max}</small></th><th class="c-sum">${partHead(r)}</th><th class="c-perf">${p}. Performans</th><th class="c-act"></th></tr></thead><tbody id="rubric-rows">${list.map(([s, i]) => `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-student"><b>${esc(s.name || "Ads\u0131z")}</b><small>${esc(s.no)}</small></td>${r.criteria.map((c, k) => `<td class="sc"><input data-k="${k}" data-field="k${k}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${esc(`${s.name} K${k + 1} ${c.label}`)}"></td>`).join("")}<td class="c-sum" data-total></td><td class="c-sum" data-part></td><td class="c-perf" data-perf></td><td class="c-act" data-act></td></tr>`).join("")}</tbody></table></div>`;
     list.forEach(([, i]) => updateRubricRow(i, true));
@@ -5066,13 +5250,23 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     if (!row) return;
     const p = r.performance, j = rubricsFor2(p).indexOf(r), { values: scores, manual } = rubricScores(s, i, r);
     row.querySelectorAll("[data-k]").forEach((input) => {
-      const v = scores[Number(input.dataset.k)];
+      const k = Number(input.dataset.k), v = scores[k], c = r.criteria[k];
       if (values || document.activeElement !== input) {
         input.value = v ?? "";
         input.removeAttribute("aria-invalid");
       }
       input.classList.toggle("auto", !manual);
       input.classList.toggle("empty", v === null);
+      if (c.ranges) {
+        const m = v === null ? -1 : levelIndex(c, v);
+        if (m >= 0) {
+          input.dataset.level = m;
+          input.title = `${r.levels[m]} (${c.ranges[m][0]}\u2013${c.ranges[m][1]} puan)`;
+        } else {
+          delete input.dataset.level;
+          input.title = "";
+        }
+      }
     });
     const missing = scores.filter((v) => v === null).length, d = evaluations[i][p - 1].data;
     row.querySelector("[data-total]").innerHTML = missing ? `<span class="muted">${missing} bo\u015F</span>` : `<b>${scores.reduce((a, b) => a + b, 0)}</b>`;
@@ -5162,7 +5356,7 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     $("drawer-sub").textContent = `${s.no.trim() ? `No ${s.no.trim()} \xB7 ` : ""}${classLabel()} \xB7 ${drawerIndex + 1}. s\u0131ra`;
     $("drawer-prev").disabled = drawerIndex === 0;
     $("drawer-next").disabled = drawerIndex === students().length - 1;
-    el.innerHTML = [1, 2].map((p) => perfSection(s, drawerIndex, p)).join("") + '<p class="drawer-note">Bir kriterin puan\u0131n\u0131 de\u011Fi\u015Ftirdi\u011Finizde o performans\u0131n notu kriterlerden hesaplan\u0131r. Notu tablodan yeniden yazarsan\u0131z kriterler otomatik da\u011F\u0131t\u0131l\u0131r.</p>';
+    el.innerHTML = [1, 2].map((p) => perfSection(s, drawerIndex, p)).join("") + '<p class="drawer-note">Bir kriterin puan\u0131n\u0131 de\u011Fi\u015Ftirdi\u011Finizde o performans\u0131n notu kriterlerden hesaplan\u0131r ve not tablosunda kilitlenir. Notu yeniden kendiniz yazmak i\xE7in \u201COtomatik da\u011F\u0131l\u0131ma d\xF6n\u201D\xFC ya da tablodaki \u21BA d\xFC\u011Fmesini kullan\u0131n.</p>';
     el.querySelectorAll("details").forEach((d) => {
       if (open.includes(d.dataset.rubric)) d.open = true;
     });
@@ -5213,9 +5407,30 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     if (event.key === "ArrowRight" && drawerIndex < students().length - 1) openDrawer(drawerIndex + 1);
   });
   var eokulParsed = null;
-  function openEokul(textValue) {
+  var pasted = null;
+  function tableRows(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    return [...doc.querySelectorAll("tr")].map((tr) => [...tr.cells].map((td) => ({
+      text: td.textContent.replace(/\s+/g, " ").trim(),
+      key: [...td.querySelectorAll("[id]")].map((el) => el.id.match(/lbl(SZL\d|TPU|Y\d)_/)?.[1]).find(Boolean) || ""
+    })));
+  }
+  function readEokul(value) {
+    if (pasted?.text === value) {
+      try {
+        const table = eokulFromCells(tableRows(pasted.html));
+        if (table) return table;
+      } catch {
+      }
+    }
+    return parseEokul(value);
+  }
+  function openEokul(textValue, html = "") {
     showStep(2);
-    if (typeof textValue === "string") $("eokul-text").value = textValue;
+    if (typeof textValue === "string") {
+      $("eokul-text").value = textValue;
+      pasted = html ? { text: textValue, html } : null;
+    }
     previewEokul();
     $("eokul-text").focus();
   }
@@ -5237,29 +5452,65 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
       return;
     }
     try {
-      eokulParsed = parseEokul(value);
+      eokulParsed = readEokul(value);
     } catch (e2) {
       $("eokul-preview").innerHTML = "";
       $("eokul-error").textContent = e2.message;
       $("eokul-import").disabled = true;
       return;
     }
-    const { students: list, columns } = eokulParsed, used = [...Array(columns).keys()].filter((c) => list.some((s) => s.grades[c]));
-    const saved = savedColumns(), sample = (c) => [...new Set(list.map((s) => s.grades[c]).filter(Boolean))].slice(0, 3).join(", ");
-    const select = (p) => `<label>${p}. performans notu<select id="eokul-p${p}"><option value="">Aktarma (bo\u015F b\u0131rak)</option>${used.map((c) => `<option value="${c}" ${String(saved[p]) === String(c) ? "selected" : ""}>${c + 1}. not s\xFCtunu (\xF6rn. ${esc(sample(c))})</option>`).join("")}</select></label>`;
+    const { students: list, columns, labels } = eokulParsed, used = [...Array(columns).keys()].filter((c) => list.some((s) => s.grades[c]));
+    const name = (c) => labels?.[c] || `${c + 1}. not s\xFCtunu`, filled = (c) => list.filter((s) => s.grades[c]).length;
+    const sample = (c) => [...new Set(list.map((s) => s.grades[c]).filter(Boolean))].slice(0, 3).join(", ");
+    const saved = savedColumns(), chosen = (p) => {
+      if (labels) {
+        const c = labels.indexOf(`${p}. Perf.`);
+        return used.includes(c) ? String(c) : "";
+      }
+      return String(saved[p] ?? "");
+    };
+    const select = (p) => `<label>${p}. performans notu<select id="eokul-p${p}"><option value="">Aktarma (bo\u015F b\u0131rak)</option>${used.map((c) => `<option value="${c}" ${chosen(p) === String(c) ? "selected" : ""}>${esc(name(c))} (\xF6rn. ${esc(sample(c))} \xB7 ${filled(c)} \xF6\u011Frencide)</option>`).join("")}</select></label>`;
     const known = new Set(students().map((s) => s.no.trim()).filter(Boolean)), fresh = list.filter((s) => !known.has(s.no)).length;
     const merge = $("eokul-replace").checked || !known.size ? "" : ` \xB7 ${fresh} yeni \xF6\u011Frenci eklenecek, ${list.length - fresh} \xF6\u011Frenci numaras\u0131yla e\u015Fle\u015Fip g\xFCncellenecek`;
-    $("eokul-preview").innerHTML = `<div class="eokul-found"><b>\u2713 ${list.length} \xF6\u011Frenci bulundu</b>${merge}</div>${used.length ? `<div class="eokul-map"><p>Kopyada not s\xFCtunlar\u0131 da var. e-Okul\u2019daki s\xFCtun s\u0131ras\u0131na g\xF6re hangisinin hangi performans oldu\u011Funu se\xE7in; emin de\u011Filseniz <b>Aktarma</b> b\u0131rak\u0131n.</p><div class="form-grid">${select(1)}${select(2)}</div></div>` : ""}<div class="eokul-table"><table><thead><tr><th>No</th><th>Ad\u0131 soyad\u0131</th>${used.map((c) => `<th>${c + 1}. not</th>`).join("")}</tr></thead><tbody>${list.slice(0, 6).map((s) => `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td>${used.map((c) => `<td>${esc(s.grades[c] || "")}</td>`).join("")}</tr>`).join("")}${list.length > 6 ? `<tr><td colspan="${2 + used.length}" class="muted">\u2026 ${list.length - 6} \xF6\u011Frenci daha</td></tr>` : ""}</tbody></table></div>`;
+    const intro = labels ? "Kopyadaki not s\xFCtunlar\u0131 e-Okul\u2019daki adlar\u0131yla e\u015Fle\u015Ftirildi; gerekirse de\u011Fi\u015Ftirin." : "Kopyada not s\xFCtunlar\u0131 da var. e-Okul\u2019daki s\xFCtun s\u0131ras\u0131na g\xF6re hangisinin hangi performans oldu\u011Funu se\xE7in; emin de\u011Filseniz <b>Aktarma</b> b\u0131rak\u0131n.";
+    $("eokul-preview").innerHTML = `<div class="eokul-found"><b>\u2713 ${list.length} \xF6\u011Frenci bulundu</b>${merge}</div>${used.length ? `<div class="eokul-map"><p>${intro}</p><div class="form-grid">${select(1)}${select(2)}</div><p id="eokul-nogrades" class="form-warn" hidden>Not s\xFCtunu se\xE7ilmedi: yaln\u0131zca numara ve adlar aktar\u0131l\u0131r. Notlar\u0131 da almak i\xE7in yukar\u0131dan s\xFCtunlar\u0131 se\xE7in.</p></div>` : ""}<div class="eokul-table"><table><thead><tr><th>No</th><th>Ad\u0131 soyad\u0131</th>${used.map((c) => `<th>${esc(name(c))}</th>`).join("")}</tr></thead><tbody>${list.slice(0, 6).map((s) => `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td>${used.map((c) => `<td>${esc(s.grades[c] || "")}</td>`).join("")}</tr>`).join("")}${list.length > 6 ? `<tr><td colspan="${2 + used.length}" class="muted">\u2026 ${list.length - 6} \xF6\u011Frenci daha</td></tr>` : ""}</tbody></table></div>`;
     $("eokul-import").disabled = false;
-    $("eokul-import").textContent = `${list.length} \xF6\u011Frenciyi listeye aktar`;
+    updateEokulButton();
   }
+  function updateEokulButton() {
+    if (!eokulParsed) return;
+    const choices = [$("eokul-p1"), $("eokul-p2")].filter(Boolean), none = choices.length > 0 && choices.every((s) => s.value === "");
+    $("eokul-import").textContent = `${eokulParsed.students.length} \xF6\u011Frenciyi listeye aktar${none ? " (notsuz)" : ""}`;
+    if ($("eokul-nogrades")) $("eokul-nogrades").hidden = !none;
+  }
+  $("eokul-preview").addEventListener("change", updateEokulButton);
+  $("eokul-text").addEventListener("paste", (event) => {
+    const html = event.clipboardData?.getData("text/html") || "", text2 = event.clipboardData?.getData("text/plain") || "";
+    if (!html || !/<tr[\s>]/i.test(html) || !text2.trim()) {
+      pasted = null;
+      return;
+    }
+    event.preventDefault();
+    $("eokul-text").value = text2;
+    pasted = { text: text2, html };
+    previewEokul();
+  });
   $("eokul-text").addEventListener("input", previewEokul);
   $("eokul-replace").addEventListener("change", previewEokul);
   $("eokul-clipboard").onclick = async () => {
     try {
-      const value = await navigator.clipboard.readText();
-      if (!value.trim()) throw new Error();
-      $("eokul-text").value = value;
+      let text2 = "", html = "";
+      try {
+        for (const item of await navigator.clipboard.read()) {
+          if (item.types.includes("text/html")) html = await (await item.getType("text/html")).text();
+          if (item.types.includes("text/plain")) text2 = await (await item.getType("text/plain")).text();
+        }
+      } catch {
+      }
+      if (!text2) text2 = await navigator.clipboard.readText();
+      if (!text2.trim()) throw new Error();
+      $("eokul-text").value = text2;
+      pasted = html ? { text: text2, html } : null;
       previewEokul();
     } catch {
       $("eokul-error").textContent = "Pano okunamad\u0131. Kutuya t\u0131klay\u0131p Ctrl + V (Mac\u2019te \u2318 + V) ile yap\u0131\u015Ft\u0131r\u0131n.";
@@ -5273,13 +5524,13 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
       $("eokul-error").textContent = "\u0130ki performans i\xE7in ayn\u0131 s\xFCtun se\xE7ilemez.";
       return;
     }
-    try {
+    if (!eokulParsed.labels) try {
       localStorage.setItem(EOKUL_KEY, JSON.stringify(map));
     } catch {
     }
     const replace = $("eokul-replace").checked, list = replace ? [] : structuredClone(students().filter((s) => !isBlank(s)));
     const byNo = new Map(list.filter((s) => s.no.trim()).map((s) => [s.no.trim(), s]));
-    let added = 0, updated = 0, bad = 0, grades = 0;
+    let added = 0, updated = 0, bad = 0, grades = 0, absent = 0;
     for (const e2 of eokulParsed.students) {
       let s = byNo.get(e2.no);
       if (s) {
@@ -5295,6 +5546,10 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
         if (map[p] === "") continue;
         const value = (e2.grades[Number(map[p])] || "").trim();
         if (!value) continue;
+        if (/^g(irmedi)?$/i.test(value)) {
+          absent++;
+          continue;
+        }
         try {
           parseGrade(value);
           s[`p${p}`] = value.slice(0, 6);
@@ -5313,22 +5568,26 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     const restore = snapshot();
     cls().students = list;
     $("eokul-text").value = "";
+    pasted = null;
     $("eokul-replace").checked = false;
     previewEokul();
     renderAll();
-    undoable(`${added} \xF6\u011Frenci eklendi${updated ? `, ${updated} g\xFCncellendi` : ""}${grades ? `, ${grades} not al\u0131nd\u0131` : ""}${bad ? `, ${bad} ge\xE7ersiz not atland\u0131` : ""}.`, restore);
+    undoable(`${added} \xF6\u011Frenci eklendi${updated ? `, ${updated} g\xFCncellendi` : ""}${grades ? `, ${grades} not al\u0131nd\u0131` : ""}${absent ? `, ${absent} \u201CG\u201D (girmedi) bo\u015F b\u0131rak\u0131ld\u0131` : ""}${bad ? `, ${bad} ge\xE7ersiz not atland\u0131` : ""}.`, restore);
   };
   function renderRoster() {
     const list = students(), count = list.filter((s) => !isBlank(s)).length;
     $("roster-title").textContent = count ? `Listedeki \xF6\u011Frenciler (${count})` : "Listedeki \xF6\u011Frenciler";
     $("roster").innerHTML = list.length ? `<table class="grid roster"><thead><tr><th class="c-idx">#</th><th class="c-no">No</th><th>Ad\u0131 ve soyad\u0131</th><th class="c-act"><span class="sr-only">Sil</span></th></tr></thead><tbody>${list.map((s, i) => `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no"><input data-rfield="no" value="${esc(s.no)}" maxlength="30" inputmode="numeric" placeholder="No" aria-label="${i + 1}. sat\u0131r numara"></td><td><input data-rfield="name" value="${esc(s.name)}" maxlength="150" placeholder="Ad\u0131 ve soyad\u0131" aria-label="${i + 1}. sat\u0131r ad soyad"></td><td class="c-act"><button class="btn icon subtle" data-rremove aria-label="${i + 1}. sat\u0131r\u0131 sil" title="Sil">\xD7</button></td></tr>`).join("")}</tbody></table>` : '<p class="roster-empty">Hen\xFCz \xF6\u011Frenci yok. Yukar\u0131daki kutuya e-Okul listesini yap\u0131\u015Ft\u0131r\u0131n ya da tek tek ekleyin.</p>';
+    markRosterDuplicates();
   }
+  var markRosterDuplicates = () => markDuplicates('#roster [data-rfield="no"]');
   $("roster").addEventListener("input", (event) => {
     const input = event.target, field = input.dataset.rfield, row = input.closest("tr[data-id]");
     if (!field || !row) return;
     students()[indexOf(row.dataset.id)][field] = input.value;
     renderClassSelect();
     renderSteps();
+    if (field === "no") markRosterDuplicates();
   });
   $("roster").addEventListener("keydown", (event) => {
     const input = event.target, field = input.dataset?.rfield;
@@ -5363,8 +5622,14 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     $("f-level").value = lvl();
   }
   $("f-level").innerHTML = LEVEL_IDS.map((l) => `<option value="${l}">${LEVELS[l].name}</option>`).join("");
+  if (/mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent)) {
+    document.querySelectorAll("kbd[data-mod]").forEach((k) => {
+      k.textContent = "\u2318";
+    });
+    $("eokul-text").placeholder = "\xD6\u011Frenci listesini buraya yap\u0131\u015Ft\u0131r\u0131n (\u2318 + V)";
+  }
   $("f-level").onchange = (event) => {
-    const c = cls(), before = { level: c.level, students: structuredClone(c.students) }, next = Number(event.target.value);
+    const c = cls(), before = { level: c.level, name: c.name, students: structuredClone(c.students) }, next = Number(event.target.value);
     let scored = 0;
     for (const s of c.students) {
       if (s.manual1 || s.manual2) scored++;
@@ -5373,9 +5638,12 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
         delete s[`accepted${p}`];
       }
     }
+    const renamed = renameForLevel(c, next);
     c.level = next;
     sheet2 = "grades";
     renderAll();
+    fillInfo();
+    if (renamed) $("f-className").value = c.name;
     const restore = () => {
       const k = ws.classes.find((x) => x.id === c.id);
       if (!k) return;
@@ -5385,8 +5653,22 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
       renderAll();
       fillInfo();
     };
-    undoable(`${classLabel(c)}: ${levelOf(next).name} \xE7izelgeleri se\xE7ildi${scored ? `; ${scored} \xF6\u011Frencinin elle girilen kriter puanlar\u0131 kald\u0131r\u0131ld\u0131, notlar yeni \xF6l\xE7eklere da\u011F\u0131t\u0131ld\u0131` : ""}.`, restore);
+    undoable(`${classLabel(c)}: ${levelOf(next).name} \xE7izelgeleri se\xE7ildi${renamed ? ` (s\u0131n\u0131f ad\u0131 ${c.name.trim()} yap\u0131ld\u0131)` : ""}${scored ? `; ${scored} \xF6\u011Frencinin elle girilen kriter puanlar\u0131 kald\u0131r\u0131ld\u0131, notlar yeni \xF6l\xE7eklere da\u011F\u0131t\u0131ld\u0131` : ""}.`, restore);
   };
+  var gradeOfName = (name) => {
+    const n = Number(String(name).trim().match(/^(\d{1,2})(?!\d)/)?.[1]);
+    return [9, 10, 11, 12].includes(n) ? n : null;
+  };
+  function levelMismatch(c = cls()) {
+    const n = gradeOfName(c.name);
+    return n && n !== c.level ? `S\u0131n\u0131f ad\u0131 \u201C${c.name.trim()}\u201D, s\u0131n\u0131f d\xFCzeyi ise ${levelOf(c.level).name}. Do\u011Fru d\xFCzeyi se\xE7ti\u011Finizi kontrol edin.` : "";
+  }
+  function renameForLevel(c, next) {
+    const n = gradeOfName(c.name);
+    if (!n || n === next) return false;
+    c.name = c.name.replace(/^(\s*)\d{1,2}/, `$1${next}`);
+    return true;
+  }
   for (const [id, [where, key]] of Object.entries(INFO)) $(`f-${id}`).addEventListener("input", (event) => {
     const value = event.target.value;
     if (where === "class") cls()[key] = value;
@@ -5412,11 +5694,13 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     toast("Yeni s\u0131n\u0131f eklendi. Bilgilerini girip \xF6\u011Frenci listesine ge\xE7in.");
   };
   $("class-select").onchange = (event) => {
+    if ($("student-dialog").open) $("student-dialog").close();
     ws.activeId = event.target.value;
     sheet2 = "grades";
     sortState = null;
     renderAll();
     fillInfo();
+    toast(`${classLabel()} s\u0131n\u0131f\u0131na ge\xE7ildi.`);
   };
   $("delete-class").onclick = () => {
     const c = cls(), count = c.students.filter((s) => !isBlank(s)).length;
@@ -5428,18 +5712,33 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     fillInfo();
     toast(`${c.name.trim() || "S\u0131n\u0131f"} silindi.`);
   };
-  function addImported(list, replace) {
-    const existing = replace ? [] : students().filter((s) => !isBlank(s));
+  function addImported(list, replace, fileLevel = null) {
+    const c = cls(), existing = replace ? [] : students().filter((s) => !isBlank(s));
     if (existing.length + list.length > MAX_STUDENTS) throw new Error(`Bir s\u0131n\u0131fta en fazla ${MAX_STUDENTS} \xF6\u011Frenci olabilir.`);
     const numbers = new Set(existing.map((s) => s.no.trim()).filter(Boolean)), clash = list.find((s) => s.no && numbers.has(s.no));
     if (clash) throw new Error(`${clash.no} numaral\u0131 \xF6\u011Frenci listede zaten var. \u201CMevcut listeyi silip bununla de\u011Fi\u015Ftir\u201D se\xE7ene\u011Fini i\u015Faretleyin.`);
-    const restore = snapshot();
-    cls().students = [...existing, ...list];
+    const switching = fileLevel && fileLevel !== c.level;
+    if (switching && existing.length) throw new Error(`Bu dosya ${levelOf(fileLevel).name} \xF6l\xE7eklerine ait, bu s\u0131n\u0131f ise ${levelOf(c.level).name}. 1. ad\u0131mda s\u0131n\u0131f d\xFCzeyini ${levelOf(fileLevel).name} yap\u0131n ya da \u201CMevcut listeyi silip bununla de\u011Fi\u015Ftir\u201Di i\u015Faretleyin.`);
+    const before = { level: c.level, name: c.name, students: structuredClone(c.students) };
+    const restore = () => {
+      const k = ws.classes.find((x) => x.id === c.id);
+      if (!k) return;
+      Object.assign(k, before);
+      ws.activeId = k.id;
+      sheet2 = "grades";
+      renderAll();
+    };
+    if (switching) {
+      renameForLevel(c, fileLevel);
+      c.level = fileLevel;
+      sheet2 = "grades";
+    }
+    c.students = [...existing, ...list];
     renderAll();
     $("import-dialog").close();
     $("import-file").value = "";
     const scored = list.filter((s) => s.manual1 || s.manual2).length;
-    undoable(`${list.length} \xF6\u011Frenci aktar\u0131ld\u0131${scored ? `, ${scored} \xF6\u011Frencinin kriter puanlar\u0131 al\u0131nd\u0131` : ""}.`, restore);
+    undoable(`${list.length} \xF6\u011Frenci aktar\u0131ld\u0131${scored ? `, ${scored} \xF6\u011Frencinin kriter puanlar\u0131 al\u0131nd\u0131` : ""}${switching ? `. S\u0131n\u0131f d\xFCzeyi dosyaya g\xF6re ${levelOf(fileLevel).name} yap\u0131ld\u0131` : ""}.`, restore);
   }
   $("import-file").onchange = async (event) => {
     const file = event.target.files[0];
@@ -5447,8 +5746,8 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     $("import-error").textContent = "";
     try {
       if (file.size > 10 * 1024 * 1024) throw new Error("Dosya 10 MB s\u0131n\u0131r\u0131n\u0131 a\u015F\u0131yor.");
-      const list = /\.xlsx$/i.test(file.name) ? await importWorkbook(file, { withScores: $("import-scores").checked, level: lvl() }) : studentsFromRows(parseDelimited(await file.text()));
-      addImported(list, $("import-replace").checked);
+      const { students: list, level: fileLevel } = /\.xlsx$/i.test(file.name) ? await importWorkbook(file, { withScores: $("import-scores").checked, level: lvl() }) : { students: studentsFromRows(parseDelimited(await file.text())), level: null };
+      addImported(list, $("import-replace").checked, fileLevel);
     } catch (e2) {
       $("import-error").textContent = e2.message;
       event.target.value = "";
@@ -5480,7 +5779,8 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     renderAll();
     undoable("Liste temizlendi.", restore);
   };
-  $("backup").onclick = () => download(new Blob([JSON.stringify(ws, null, 2)], { type: "application/json" }), `olcek-yedek-${today()}.json`);
+  $("backup").onclick = downloadBackup;
+  $("backup-top").onclick = downloadBackup;
   $("restore").onclick = () => $("restore-file").click();
   $("restore-file").onchange = async (event) => {
     const file = event.target.files[0];
@@ -5491,6 +5791,8 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
       if (hasWork() && !confirm("Yedek, \u015Fu anki t\xFCm s\u0131n\u0131flar\u0131n yerini alacak. Devam edilsin mi?")) return;
       ws = restored;
       sheet2 = "grades";
+      backupState = workJSON();
+      backupTime = "";
       renderAll();
       fillInfo();
       toast(`Yedek a\xE7\u0131ld\u0131: ${ws.classes.length} s\u0131n\u0131f.`);
@@ -5511,15 +5813,19 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     if (event.target === d) d.close();
   });
   function issueList() {
-    const items = [];
+    const items = [], numbers = /* @__PURE__ */ new Set();
     students().forEach((s, i) => {
       if (isBlank(s)) return;
-      const who = s.name.trim() || `${i + 1}. sat\u0131r`;
+      const who = s.name.trim() || `${i + 1}. sat\u0131r`, no = s.no.trim();
       if (!s.name.trim()) items.push({ i, field: "name", text: `${i + 1}. sat\u0131rda \xF6\u011Frenci ad\u0131 eksik.` });
+      if (no) {
+        if (numbers.has(no)) items.push({ i, field: "no", text: `${who}: ${no} \xF6\u011Frenci numaras\u0131 listede birden fazla kez var. Numaray\u0131 d\xFCzeltin.` });
+        numbers.add(no);
+      }
       for (const p of [1, 2]) {
         const entry = evaluations[i][p - 1], st = gradeStatus2(s, entry, p);
         if (st.kind === "error") items.push({ i, field: `p${p}`, text: `${who}: ${p}. performans notu ge\xE7ersiz.` });
-        if (st.kind === "pending") items.push({ i, field: `p${p}`, text: `${who}: ${p}. performans i\xE7in ${format(st.target)} girildi, Excel ${format(st.result)} hesaplayacak. Onaylay\u0131n veya notu de\u011Fi\u015Ftirin.` });
+        if (st.kind === "pending") items.push({ i, p, field: `p${p}`, accept: true, text: `${who}: ${p}. performans i\xE7in ${format(st.target)} girildi; ${st.belowMin ? `\xF6l\xE7eklerle en d\xFC\u015F\xFCk ${format(st.min)} \xFCretilebildi\u011Fi i\xE7in` : "\xF6l\xE7ekler bu notu tam \xFCretemedi\u011Fi i\xE7in"} \xE7\u0131kt\u0131ya ${format(st.result)} yaz\u0131lacak. Onaylay\u0131n veya notu de\u011Fi\u015Ftirin.` });
         if (st.kind === "incomplete") {
           const r = rubricsFor2(p).find((r2) => entry.scores[r2.id].some((v) => v === null));
           items.push({ i, field: `p${p}`, rubric: r.id, k: entry.scores[r.id].indexOf(null), text: `${who}: ${st.missing.map((m) => `${m.name} ${m.count} kriter`).join(", ")} bo\u015F.` });
@@ -5534,17 +5840,38 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}`)}"><b>K${k + 1}</b><span>${esc(c.lab
     $("out-lead").textContent = `${level().name} ortak performans \xE7izelgesi ve yedi \xF6l\xE7ek A4 yatay sayfalara haz\u0131rlan\u0131r.`;
     for (const id of ["print", "export-excel", "print-summary", "print-scales"]) $(id).disabled = stop;
     if (stop) {
-      $("out-status").innerHTML = `<div class="card issues"><h2>Yazd\u0131rmadan \xF6nce kontrol edin</h2>${items.length ? `<p>A\u015Fa\u011F\u0131daki notlar Excel\u2019de girilen de\u011Ferden farkl\u0131 \xE7\u0131kacak ya da eksik. Bir maddeye t\u0131klay\u0131nca ilgili h\xFCcreye gidersiniz.</p><ul>${items.slice(0, 40).map((it, n) => `<li><button class="btn link" data-issue="${n}">${esc(it.text)}</button></li>`).join("")}${items.length > 40 ? `<li class="muted">\u2026 ve ${items.length - 40} uyar\u0131 daha</li>` : ""}</ul>` : "<p>\xC7\u0131kt\u0131 i\xE7in en az bir \xF6\u011Frencinin ad\u0131n\u0131 ve performans notunu girin.</p>"}</div>`;
+      const list = items.length ? `<p>A\u015Fa\u011F\u0131daki maddeler giderilmeden \xE7\u0131kt\u0131 al\u0131namaz. Bir maddeye t\u0131klay\u0131nca ilgili h\xFCcreye gidersiniz.</p><ul>${items.slice(0, 40).map((it, n) => `<li><button class="btn link" data-issue="${n}">${esc(it.text)}</button>${it.accept ? ` <button class="btn mini" data-accept-issue="${n}">Onayla</button>` : ""}</li>`).join("")}${items.length > 40 ? `<li class="muted">\u2026 ve ${items.length - 40} uyar\u0131 daha</li>` : ""}</ul>` : `<ul>${reportIssues(reportState(), evaluations).slice(0, 40).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
+      $("out-status").innerHTML = `<div class="card issues"><h2>Yazd\u0131rmadan \xF6nce kontrol edin</h2>${list}</div>`;
       $("out-status").querySelector("ul")?.addEventListener("click", (event) => {
+        const accept = event.target.closest("[data-accept-issue]");
+        if (accept) {
+          const it = items[Number(accept.dataset.acceptIssue)];
+          acceptGrade(it.i, it.p);
+          renderOutput();
+          return;
+        }
         const b = event.target.closest("[data-issue]");
         if (b) goTo(items[Number(b.dataset.issue)]);
       });
       return;
     }
     const models = reportModels(reportState(), evaluations), summary = models.filter((m) => !m.spec).length, scales = models.length - summary;
-    const count = students().filter((s) => s.name.trim()).length;
-    $("out-status").innerHTML = `<div class="card ready"><b>\u2713 ${count} \xF6\u011Frencinin \xE7izelgeleri haz\u0131r.</b><span>Ortak \xE7izelge ${summary} sayfa \xB7 7 \xF6l\xE7ek ${scales} sayfa \xB7 toplam ${models.length} sayfa (A4 yatay)</span></div>`;
+    const count = students().filter((s) => s.name.trim()).length, mismatch = levelMismatch();
+    $("out-status").innerHTML = `<div class="card ready"><b>\u2713 ${count} \xF6\u011Frencinin \xE7izelgeleri haz\u0131r.</b><span>Ortak \xE7izelge ${summary} sayfa \xB7 7 \xF6l\xE7ek ${scales} sayfa \xB7 toplam ${models.length} sayfa (A4 yatay)</span>${mismatch ? `<span class="warn-text">${esc(mismatch)}</span>` : ""}</div>`;
   }
+  var pageSizeSupported = (() => {
+    try {
+      const el = document.createElement("style");
+      el.textContent = "@page{size:297mm 210mm}";
+      document.head.appendChild(el);
+      const supported = Boolean(el.sheet?.cssRules[0]?.style?.getPropertyValue("size"));
+      el.remove();
+      return supported;
+    } catch {
+      return true;
+    }
+  })();
+  $("print-hint").hidden = pageSizeSupported;
   var printScope = "all";
   var fillPrint = () => {
     $("print-root").innerHTML = blocked() ? "<p>Yazd\u0131rmadan \xF6nce uyar\u0131lar\u0131 giderin.</p>" : buildReportHTML(reportState(), evaluations, printScope);

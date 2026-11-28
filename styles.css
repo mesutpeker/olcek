@@ -53,7 +53,8 @@ main.wizard{max-width:1240px;margin:0 auto;padding:22px 20px 40px}
 .step-n{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#e9eeec;color:var(--muted)}
 .step-t{min-width:0}
 .step-t b{display:block;font-size:14px}
-.step-t small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Up to two lines, so a list of missing fields is not cut off; the full text is the button title. */
+.step-t small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.3;color:var(--muted)}
 .step.done .step-n{background:var(--brand-2);color:#fff}
 .step.warn .step-n{background:var(--warn);color:#fff}
 .step.warn small{color:var(--warn);font-weight:600}
@@ -80,11 +81,28 @@ main.wizard{max-width:1240px;margin:0 auto;padding:22px 20px 40px}
 .card label input:focus,.card textarea:focus,.card label select:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px #2c6a5b26}
 .card .check{flex-direction:row;align-items:center;gap:8px;font-weight:500;color:var(--ink)}
 .form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.form-grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .form-grid .span2{grid-column:span 2}
 .form-grid .wide-note{grid-column:1/-1;margin:0;font-size:12px}
-.class-switch{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
-.inline-label{min-width:240px}
+.form-warn{padding:8px 11px;border-radius:8px;background:var(--warn-soft);border:1px solid var(--warn-line);color:var(--warn);font-weight:600}
+.class-switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+/* Which fields belong to every class and which to this class only */
+.card-title .scope-tag{margin-right:auto;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#eef1f0;color:var(--muted)}
+.card-title .scope-tag.class{background:var(--brand-soft);color:var(--brand-2)}
 .note{font-size:13px;color:var(--muted);margin-top:10px}
+.note.first{margin-top:0}
+/* Top bar: the class being worked on and the backup status, on every step */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.class-bar{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--brand)}
+.class-bar select{min-width:260px;min-height:38px;border:2px solid var(--brand-2);border-radius:9px;padding:0 10px;background:#fff;font-size:14px;font-weight:650;color:var(--ink);cursor:pointer}
+.class-bar select:focus{outline:none;box-shadow:0 0 0 3px #2c6a5b33}
+.btn.backup-chip{margin-left:auto;min-height:34px;gap:10px;border-color:var(--warn-line);background:var(--warn-soft);color:var(--warn);font-size:13px}
+.btn.backup-chip span{font-weight:500}
+.btn.backup-chip b{text-decoration:underline}
+.btn.backup-chip:hover:not(:disabled){background:#fde5b8}
+.btn.backup-chip.saved{border-color:#9fd3b4;background:#eaf6ef;color:var(--excel);font-weight:600}
+.btn.backup-chip.saved:hover:not(:disabled){background:#dcf0e4}
+.btn.mini{min-height:24px;padding:0 9px;font-size:12px;border-radius:7px;vertical-align:middle;border-color:var(--warn-line);color:var(--warn)}
 .note .btn.link{font-size:13px}
 .roster-empty{padding:18px;text-align:center;color:var(--muted);font-size:14px}
 .roster .c-no{width:120px}
@@ -115,6 +133,7 @@ main.wizard{max-width:1240px;margin:0 auto;padding:22px 20px 40px}
 .out-main{display:flex;gap:12px;flex-wrap:wrap}
 .btn.big{min-height:54px;padding:0 24px;font-size:16px}
 .out-more{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.print-hint{margin-top:12px;padding:9px 12px;border-radius:9px;background:var(--warn-soft);border:1px solid var(--warn-line);color:var(--warn);font-size:13px}
 .card.ready{display:flex;flex-direction:column;gap:4px;border-color:#9fd3b4;background:#eaf6ef}
 .card.ready b{color:var(--excel);font-size:16px}.card.ready span{font-size:14px;color:var(--muted)}
 .card.issues{background:var(--warn-soft);border-color:var(--warn-line);box-shadow:none}
@@ -189,9 +208,19 @@ button.chip.warn{cursor:pointer}button.chip.warn:hover{background:#fde5b8}
 .rubric-grid th.crit{width:58px;min-width:58px;max-width:76px;white-space:normal;text-align:center;padding:8px 3px;font-weight:600;cursor:help}
 .rubric-grid th.crit b{display:block;font-size:12px}
 .rubric-grid.p1 th.crit b{color:var(--p1)}.rubric-grid.p2 th.crit b{color:var(--p2)}
-.rubric-grid th.crit span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:10.5px;line-height:1.2;color:var(--muted);font-weight:500}
+.rubric-grid th.crit span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.2;color:var(--muted);font-weight:500}
 .rubric-grid.p2 th.crit span{-webkit-line-clamp:4}
+.rubric-grid th.crit.repeated{min-width:66px}
+/* First words of a criterion that shares its label with its neighbours */
+.rubric-grid th.crit i{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:10px;line-height:1.15;font-style:normal;font-weight:500;color:var(--ink)}
 .rubric-grid th.crit small{margin-top:3px;font-size:10px}
+.rubric-grid th.crit small.bands{white-space:normal;line-height:1.25}
+/* Level of a score within point ranges: a coloured mark on top of the cell */
+.rubric-grid td.sc input[data-level],.sw.lvl{background-image:linear-gradient(to bottom,var(--lvl) 4px,transparent 4px)}
+[data-level="0"]{--lvl:#e3877d}[data-level="1"]{--lvl:#e8b04f}[data-level="2"]{--lvl:#7fbf95}[data-level="3"]{--lvl:#2e7d5b}
+.sw.lvl{background-color:#fff}
+.sw.empty{background:#fff;border-style:dashed}
+.grade-cell input[readonly]{cursor:default}
 .c-student{min-width:170px;white-space:nowrap}
 .c-student b{display:block;font-size:13px;font-weight:600}
 .c-student small{display:block;font-size:11px;color:var(--faint)}
@@ -238,6 +267,7 @@ textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace
 .eokul-found{margin-top:12px;padding:10px 12px;border-radius:9px;background:var(--brand-soft);color:var(--brand);font-size:13px}
 .eokul-map{margin-top:10px;padding:12px;border-radius:9px;border:1px solid var(--p1-line);background:#f7f9fe}
 .eokul-map p{font-size:13px;margin-bottom:8px}
+.eokul-map .form-warn{margin:10px 0 0;font-size:13px}
 .eokul-table{margin-top:10px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:9px}
 .eokul-table table{width:100%;border-collapse:collapse;font-size:13px}
 .eokul-table th,.eokul-table td{padding:5px 9px;border-bottom:1px solid #eef1f0;text-align:left;white-space:nowrap}
@@ -316,7 +346,7 @@ textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace
   .stepper li:nth-child(n+3) .step{border-top:1px solid var(--line)}
   .view-bar{grid-template-columns:1fr}
   .workbook-head{flex-direction:column}
-  .form-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .form-grid.three,.form-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:720px){
   main.wizard{padding:12px 8px 40px}
@@ -324,7 +354,9 @@ textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace
   .panel-head{flex-direction:column;align-items:flex-start}
   .panel-head h1{font-size:20px}
   .card{padding:14px}
-  .form-grid,.form-grid.three{grid-template-columns:1fr}.form-grid .span2{grid-column:auto}
+  .form-grid,.form-grid.three,.form-grid.four{grid-template-columns:1fr}.form-grid .span2{grid-column:auto}
+  .class-bar{width:100%}.class-bar select{min-width:0;flex:1}
+  .class-switch{margin-left:0}
   .grades thead{display:none}
   .grades,.grades tbody{display:block}
   .grades tr{display:grid;grid-template-columns:24px 64px minmax(0,1fr) auto;gap:4px 6px;padding:10px 8px;border-bottom:1px solid var(--line)}
@@ -344,7 +376,9 @@ textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace
   .step-nav .btn{flex:1;padding:0 10px;font-size:14px}
 }
 @media print{
-  @page{size:A4 landscape;margin:0}
+  /* Explicit A4 landscape dimensions: Safari (18.2+) ignores the "landscape" keyword
+     but reads a width and height, so every current browser picks landscape itself. */
+  @page{size:297mm 210mm;margin:0}
   body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .app,dialog,#toast{display:none!important}
   #print-root{display:block}
@@ -352,5 +386,5 @@ textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace
 
 /* Printed sheets follow the original Excel cell geometry. */
 .excel-sheet{box-sizing:border-box;min-width:0;margin:0 0 24px;background:white;color:black;border:0;box-shadow:0 2px 10px #17242a14;font-family:Arial,sans-serif;overflow:hidden}.excel-stage{position:relative}.excel-canvas{position:absolute;transform-origin:top left}.excel-cell{position:absolute;display:flex;padding:2px;box-sizing:border-box;line-height:1.15;overflow:hidden}.excel-cell>span{display:block;width:100%;white-space:pre-wrap;overflow-wrap:break-word}.excel-rotated{padding:0}.excel-rotated>span{white-space:pre-wrap}.excel-cell{border-color:black}.excel-portrait{page:excelPortrait}.excel-landscape{page:excelLandscape}
-@page excelPortrait{size:A4 portrait;margin:0}@page excelLandscape{size:A4 landscape;margin:0}
+@page excelPortrait{size:210mm 297mm;margin:0}@page excelLandscape{size:297mm 210mm;margin:0}
 @media print{.excel-sheet{min-width:0;max-width:none;border:0;box-shadow:none;margin:0;break-after:page;break-inside:avoid}.excel-sheet:last-child{break-after:auto}.excel-cell{font-family:Arial,sans-serif!important}}

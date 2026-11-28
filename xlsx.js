@@ -1,5 +1,5 @@
 import { studentsFromRows, validScores, validShape, calculate, format, rubricsFor } from './core.js';
-import { DEFAULT_LEVEL } from './levels.js';
+import { DEFAULT_LEVEL, LEVEL_IDS, isLevel } from './levels.js';
 import { TEMPLATE_XLSX } from './template.js';
 import { reportModels, columnName } from './layout.js';
 export const colName=columnName;
@@ -155,7 +155,11 @@ export async function createWorkbook(state,evaluations){
   const value=properties.createElementNS('http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes','vt:lpwstr');value.textContent=JSON.stringify(state.students.filter(s=>s.name.trim()).map(s=>[s.no,s.name,s.p1,s.p2]));property.appendChild(value);properties.documentElement.appendChild(property);
   // Criterion scores typed by the teacher, so the workbook can be imported again without loss.
   const scores=properties.createElementNS(properties.documentElement.namespaceURI,'property');scores.setAttribute('fmtid','{D5CDD505-2E9C-101B-9397-08002B2CF9AE}');scores.setAttribute('pid','3');scores.setAttribute('name','OlcekScores');
-  const scoreValue=properties.createElementNS('http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes','vt:lpwstr');scoreValue.textContent=JSON.stringify(state.students.filter(s=>s.name.trim()).map(s=>[s.manual1||null,s.manual2||null]));scores.appendChild(scoreValue);properties.documentElement.appendChild(scores);zip.file('docProps/custom.xml',serialize(properties));
+  const scoreValue=properties.createElementNS('http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes','vt:lpwstr');scoreValue.textContent=JSON.stringify(state.students.filter(s=>s.name.trim()).map(s=>[s.manual1||null,s.manual2||null]));scores.appendChild(scoreValue);properties.documentElement.appendChild(scores);
+  // The grade level, so an import reads the scores with the right scales.
+  const levelProperty=properties.createElementNS(properties.documentElement.namespaceURI,'property');levelProperty.setAttribute('fmtid','{D5CDD505-2E9C-101B-9397-08002B2CF9AE}');levelProperty.setAttribute('pid','4');levelProperty.setAttribute('name','OlcekLevel');
+  const levelValue=properties.createElementNS('http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes','vt:lpwstr');levelValue.textContent=String(state.level||DEFAULT_LEVEL);levelProperty.appendChild(levelValue);properties.documentElement.appendChild(levelProperty);
+  zip.file('docProps/custom.xml',serialize(properties));
   const rootRels=parse(await zip.file('_rels/.rels').async('string'));const customRel=rootRels.createElementNS(rootRels.documentElement.namespaceURI,'Relationship');customRel.setAttribute('Id','olcekInputs');customRel.setAttribute('Type',REL+'/custom-properties');customRel.setAttribute('Target','docProps/custom.xml');rootRels.documentElement.appendChild(customRel);zip.file('_rels/.rels',serialize(rootRels));
   const customType=types.createElementNS(types.documentElement.namespaceURI,'Override');customType.setAttribute('PartName','/docProps/custom.xml');customType.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.custom-properties+xml');types.documentElement.appendChild(customType);
   zip.file('xl/workbook.xml',serialize(workbook));zip.file('xl/_rels/workbook.xml.rels',serialize(rels));zip.file('[Content_Types].xml',serialize(types));
@@ -174,16 +178,18 @@ const SCORE_SHEETS={speak1:['1. Tema Konuşma',6],speak2:['2. Tema Konuşma',6],
 const scoreSheet=r=>r.source?[r.source.sheet,r.source.col]:SCORE_SHEETS[r.id];
 const sameName=(a,b)=>String(a).trim().toLocaleLowerCase('tr-TR')===String(b).trim().toLocaleLowerCase('tr-TR');
 const position=ref=>{const m=ref?.match(/^([A-Z]+)(\d+)$/);return m?[[...m[1]].reduce((n,l)=>n*26+l.charCodeAt(0)-64,0),Number(m[2])]:null;};
+// Returns the students and the grade level the workbook belongs to (null when it cannot tell);
+// criterion scores are read with that level's scales.
 export async function importWorkbook(file,{withScores=false,level=DEFAULT_LEVEL}={}){
   if(file.size>10*1024*1024)throw new Error('Excel dosyası 10 MB sınırını aşıyor.');
   const zip=await window.JSZip.loadAsync(file);
   const read=async path=>{const entry=zip.file(path);if(!entry)throw new Error('Excel dosyasının yapısı okunamadı.');const text=await entry.async('string');if(text.length>15e6)throw new Error('Excel çalışma sayfası çok büyük.');const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw new Error('Excel XML içeriği geçersiz.');return doc;};
-  if(zip.file('docProps/custom.xml')){const props=await read('docProps/custom.xml');const input=[...props.getElementsByTagNameNS('*','property')].find(p=>p.getAttribute('name')==='OlcekInputs');if(input){
+  if(zip.file('docProps/custom.xml')){const props=await read('docProps/custom.xml'),property=name=>[...props.getElementsByTagNameNS('*','property')].find(p=>p.getAttribute('name')===name);const input=property('OlcekInputs');if(input){
     const rows=JSON.parse(input.textContent);if(!Array.isArray(rows)||rows.some(r=>!Array.isArray(r)))throw new Error('Excel giriş bilgileri okunamadı.');
-    const list=studentsFromRows(rows),saved=[...props.getElementsByTagNameNS('*','property')].find(p=>p.getAttribute('name')==='OlcekScores');
+    const list=studentsFromRows(rows),saved=property('OlcekScores'),stored=Number(property('OlcekLevel')?.textContent.trim()),fileLevel=isLevel(stored)?stored:null,used=fileLevel||level;
     const manual=saved?JSON.parse(saved.textContent):[];
-    if(Array.isArray(manual)&&manual.length===list.length)list.forEach((s,i)=>{for(const p of [1,2])if(validShape(manual[i]?.[p-1],p,level))s[`manual${p}`]=manual[i][p-1];});
-    return list;
+    if(Array.isArray(manual)&&manual.length===list.length)list.forEach((s,i)=>{for(const p of [1,2])if(validShape(manual[i]?.[p-1],p,used))s[`manual${p}`]=manual[i][p-1];});
+    return {students:list,level:fileLevel};
   }}
   const texts=el=>[...el.getElementsByTagName('t')].map(n=>n.textContent).join('');
   const strings=zip.file('xl/sharedStrings.xml')?[...(await read('xl/sharedStrings.xml')).getElementsByTagName('si')].map(texts):[];
@@ -207,22 +213,31 @@ export async function importWorkbook(file,{withScores=false,level=DEFAULT_LEVEL}
   const maxRow=Math.max(0,...[...cells.keys()].map(k=>Number(k.split(',')[1])));
   const rows=Array.from({length:maxRow},(_,r)=>Array.from({length:101},(_,c)=>cells.get(`${c+1},${r+1}`)));
   const students=studentsFromRows(rows.map(r=>{const last=r.findLastIndex(v=>v!==undefined);return r.slice(0,last+1);}));
-  if(!withScores||chosen.getAttribute('name')!=='Öğrenci Bilgileri')return students;
+  // A reference workbook tells its grade level by the first criterion of its "1. Tema Konuşma" sheet.
+  const norm=v=>String(v??'').replace(/\s+/g,' ').trim().toLocaleLowerCase('tr-TR');
+  let detected=null;
+  for(const l of LEVEL_IDS){
+    const r=rubricsFor(1,l)[0],sheet=sheets.find(s=>sameName(s.getAttribute('name'),scoreSheet(r)[0]));if(!sheet)continue;
+    const first=await sheetCells(sheet),row=r.criteria[0].sourceRow;
+    if([1,2,3].some(col=>norm(first.get(`${col},${row}`))===norm(r.criteria[0].label))){detected=l;break;}
+  }
+  const used=detected||level;
+  if(!withScores||chosen.getAttribute('name')!=='Öğrenci Bilgileri')return {students,level:detected};
   // Student n in the roster (row 4+n) is column start+n on every scale sheet.
   const rosterRows=rows.map((r,i)=>({name:String(r[3]??'').trim(),row:i+1})).filter(r=>r.row>=4&&r.name);
   const scale={};
-  for(const r of [...rubricsFor(1,level),...rubricsFor(2,level)]){const sheet=sheets.find(s=>sameName(s.getAttribute('name'),scoreSheet(r)[0]));if(sheet)scale[r.id]=await sheetCells(sheet);}
-  return students.map(student=>{
+  for(const r of [...rubricsFor(1,used),...rubricsFor(2,used)]){const sheet=sheets.find(s=>sameName(s.getAttribute('name'),scoreSheet(r)[0]));if(sheet)scale[r.id]=await sheetCells(sheet);}
+  return {level:detected,students:students.map(student=>{
     const roster=rosterRows.find(r=>r.name===student.name);if(!roster)return student;
     const offset=roster.row-4,result={...student};
     for(const p of [1,2]){
       const scores={};
-      for(const r of rubricsFor(p,level)){
+      for(const r of rubricsFor(p,used)){
         const col=scoreSheet(r)[1]+offset,sheet=scale[r.id];
         scores[r.id]=r.criteria.map(c=>sheet?Number(sheet.get(`${col},${c.sourceRow}`)):NaN);
       }
-      if(validScores(scores,p,level)){result[`manual${p}`]=scores;result[`p${p}`]=format(calculate(scores,p,level).result);}
+      if(validScores(scores,p,used)){result[`manual${p}`]=scores;result[`p${p}`]=format(calculate(scores,p,used).result);}
     }
     return result;
-  });
+  })};
 }

@@ -180,29 +180,72 @@ export function studentsFromRows(rows) {
   return students;
 }
 
-// e-Okul "Not Girişi" copy: "No<TAB>AD SOYAD<TAB>" followed by a line of grade
-// cells ending with "Öğrenci Not Bilgisi". One-line "No, Ad, notlar" rows also work.
-export function parseEokul(text) {
-  const students = [], skipped = [];
-  const cellsOf = line => line.split('\t').map(c => c.replace(/\u00a0/g, ' ').trim());
-  const gradeCells = cells => { const list = cells.filter(c => !/not\s*bilgisi/i.test(c)); while (list.length && !list.at(-1)) list.pop(); return list; };
-  let current = null;
-  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
-    const cells = cellsOf(raw);
-    if (!cells.some(Boolean)) continue;
-    if (/^\d{1,9}$/.test(cells[0]) && /\p{L}/u.test(cells[1] || '') && !/not\s*bilgisi/i.test(cells[1])) {
-      current = { no: cells[0], name: cells[1].replace(/\s+/g, ' '), grades: gradeCells(cells.slice(2)) };
-      students.push(current);
-    } else if (current && !current.grades.length) current.grades = gradeCells(cells);
-    else if (!students.length) continue;
-    else skipped.push(raw);
-  }
+// e-Okul "Not Girişi" table: after the number and the name come 1.–6. Sınav, then these
+// columns, the average ("Puanı") and the "Öğrenci Not Bilgisi" link.
+export const EOKUL_COLUMNS = ['1. Perf.', '2. Perf.', '3. Perf.', '1. Uyg.', '2. Uyg.', '3. Uyg.', 'Proje', 'Muaf'];
+const trimEnd = list => { const out = [...list]; while (out.length && !out.at(-1)) out.pop(); return out; };
+function checkEokul(students) {
   if (!students.length) throw new Error('Listede öğrenci bulunamadı. e-Okul’daki öğrenci satırlarını numara ve adlarıyla birlikte kopyalayın.');
   if (students.length > 500) throw new Error('Bir sınıfta en fazla 500 öğrenci olabilir.');
   const numbers = students.map(s => s.no);
   const repeated = numbers.find((n, i) => numbers.indexOf(n) !== i);
   if (repeated) throw new Error(`${repeated} numarası listede birden fazla kez geçiyor.`);
   for (const s of students) if (s.name.length > 150) throw new Error('Öğrenci adı çok uzun.');
-  const columns = Math.max(0, ...students.map(s => s.grades.length));
-  return { students, columns, skipped };
+}
+// Plain-text copy of the table. A student row starts with "No<TAB>AD SOYAD". In Türk Dili ve
+// Edebiyatı every exam is a small table of its own: a "Y D K Ort." line and a line of its
+// values, both skipped. The other cells of the row follow on one line ending with
+// "Öğrenci Not Bilgisi". The copy collapses empty cells at the start of that line into a
+// single tab, so these lines are aligned on their last cell, the average ("Puanı").
+// One-line "No, Ad, notlar" rows also work.
+export function parseEokul(text) {
+  const students = [], skipped = [];
+  const cellsOf = line => line.split('\t').map(c => c.replace(/\u00a0/g, ' ').trim());
+  const isInfo = c => /not\s*bilgisi/i.test(c);
+  const isDetailHeader = cells => cells.some(Boolean) && cells.filter(Boolean).every(c => /^\p{L}{1,4}\.?$/u.test(c));
+  let current = null;
+  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+    const cells = cellsOf(raw);
+    if (!cells.some(Boolean)) continue;
+    // The values of an exam's "Y D K Ort." table ("57 G 50 45" is not a student named G).
+    if (current?.detail) { current.detail = false; continue; }
+    if (/^\d{1,9}$/.test(cells[0]) && /\p{L}{2,}/u.test(cells[1] || '') && !isInfo(cells[1])) {
+      const rest = cells.slice(2);
+      current = { no: cells[0], name: cells[1].replace(/\s+/g, ' '), line: rest.some(isInfo) ? rest.slice(0, rest.findIndex(isInfo)) : rest, info: rest.some(isInfo), detail: false };
+      students.push(current); continue;
+    }
+    if (!current) continue;
+    if (current.info) { skipped.push(raw); continue; }
+    if (cells.some(isInfo)) { current.line = cells.slice(0, cells.findIndex(isInfo)); current.info = true; continue; }
+    if (isDetailHeader(cells)) { current.detail = true; continue; }
+    if (!current.line.some(Boolean)) current.line = cells; else skipped.push(raw);
+  }
+  const width = Math.max(0, ...students.filter(s => s.info).map(s => s.line.length));
+  const list = students.map(({ no, name, line, info }) => {
+    if (!info) return { no, name, grades: trimEnd(line), average: '' };
+    const aligned = [...Array(Math.max(0, width - line.length)).fill(''), ...line];
+    return { no, name, grades: trimEnd(aligned.slice(0, -1)), average: aligned.at(-1) || '' };
+  });
+  checkEokul(list);
+  // The full e-Okul row is known: name its columns.
+  const labels = students.every(s => s.info) && width === EOKUL_COLUMNS.length + 1 ? EOKUL_COLUMNS : null;
+  return { students: list, columns: Math.max(0, ...list.map(s => s.grades.length)), labels, skipped };
+}
+// The copy's HTML table, where every cell keeps its column. rows: the table rows, each a list of
+// its own cells ({ text, key }); key is e-Okul's field name when its element id survived the copy
+// (SZL1 = 1. Perf.). Columns are named by these keys or by the table's header row; without
+// either, null (the plain-text copy is read instead).
+const KEY_LABELS = { SZL1: '1. Perf.', SZL2: '2. Perf.', SZL3: '3. Perf.', SZL4: '1. Uyg.', SZL5: '2. Uyg.', SZL6: '3. Uyg.', TPU: 'Proje' };
+const headerLabel = text => String(text || '').replace(/\s+/g, ' ').trim().replace(/^(\d)\.\s*/, '$1. ');
+export function eokulFromCells(rows) {
+  const isStudent = r => /^\d{1,9}$/.test(r[0]?.text.trim() || '') && /\p{L}{2,}/u.test(r[1]?.text || '');
+  const students = rows.filter(isStudent);
+  if (!students.length) return null;
+  const header = rows.find(r => r.some(c => /ad[ıi]\s*soyad/i.test(c.text)));
+  const labelAt = i => KEY_LABELS[students[0][i]?.key] || (header?.[i] ? headerLabel(header[i].text) : '');
+  const cols = students[0].map((_, i) => i).filter(i => i > 1 && /^(\d\. (Perf|Uyg)\.?|Proje)$/i.test(labelAt(i)));
+  if (!cols.length) return null;
+  const list = students.map(r => ({ no: r[0].text.trim(), name: r[1].text.replace(/\s+/g, ' ').trim(), grades: trimEnd(cols.map(i => r[i]?.text.trim() || '')), average: '' }));
+  checkEokul(list);
+  return { students: list, columns: cols.length, labels: cols.map(labelAt), skipped: [] };
 }

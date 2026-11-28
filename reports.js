@@ -8,7 +8,7 @@ export function reportIssues(state, evaluations) {
     if(![s.no,s.name,s.p1,s.p2].some(v=>String(v).trim()))return;
     if(!s.name.trim())issues.push(`${i+1}. satırda öğrenci adı eksik.`);
     if(s.no.trim()){if(numbers.has(s.no.trim()))issues.push(`${s.no} öğrenci numarası birden fazla kullanılmış.`);numbers.add(s.no.trim());}
-    evaluations[i].forEach((entry,j)=>{if(entry.incomplete)issues.push(`${s.name||i+1}: ${j+1}. performans için ${entry.incomplete.count} kriter puanı boş.`);else if(entry.error)issues.push(`${s.name||i+1}: ${j+1}. performans notu geçersiz.`);else if(entry.data){grades++;if(!isAccepted(s,entry.data,j+1,state.policy||'rounded'))issues.push(`${s.name}: ${j+1}. performans için ${format(entry.data.target)} girildi, Excel ${format(entry.data.result)} hesaplayacak. Onaylayın veya notu değiştirin.`);}});
+    evaluations[i].forEach((entry,j)=>{if(entry.incomplete)issues.push(`${s.name||i+1}: ${j+1}. performans için ${entry.incomplete.count} kriter puanı boş.`);else if(entry.error)issues.push(`${s.name||i+1}: ${j+1}. performans notu geçersiz.`);else if(entry.data){grades++;if(!isAccepted(s,entry.data,j+1,state.policy||'rounded'))issues.push(`${s.name}: ${j+1}. performans için ${format(entry.data.target)} girildi; çıktıya ${format(entry.data.result)} yazılacak. Onaylayın veya notu değiştirin.`);}});
   });
   if(!grades)issues.unshift('Rapor almak için en az bir öğrenci adı ve geçerli performans notu girin.');
   return issues;
