@@ -5,9 +5,9 @@
   <title>Ölçek · Performans Değerlendirme</title>
   <meta name="description" content="9, 10 ve 11. sınıf Türk Dili ve Edebiyatı performans notlarını kaynak Excel ölçeklerine dağıtın; Excel ve PDF çıktısı alın.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231f4b41'/%3E%3Cpath d='M11 13h18M11 20h12M11 27h18' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=ef5cd312a5">
+  <link rel="stylesheet" href="styles.css?v=6b10637f41">
   <script defer src="assets/jszip.min.js?v=acc7e41455"></script>
-  <script defer src="app.bundle.js?v=83c4f48093"></script>
+  <script defer src="app.bundle.js?v=36f1356854"></script>
 </head>
 <body>
 <div class="app">
@@ -63,19 +63,15 @@
         <h2>e-Okul’dan yapıştır</h2>
         <ol class="howto">
           <li>e-Okul’da dersin <b>not giriş</b> ekranını açın. Öğrenci listesini fareyle baştan sona seçin ve <kbd data-mod>Ctrl</kbd> + <kbd>C</kbd> ile kopyalayın.</li>
-          <li>Aşağıdaki kutuya tıklayıp <kbd data-mod>Ctrl</kbd> + <kbd>V</kbd> ile yapıştırın ya da <b>Panodan al</b> düğmesine basın.</li>
+          <li>Aşağıdaki kutuya tıklayıp <kbd data-mod>Ctrl</kbd> + <kbd>V</kbd> ile yapıştırın ya da <b>Panodan al</b> düğmesine basın. Öğrenciler listeye hemen eklenir.</li>
         </ol>
         <div class="paste-box">
           <label class="sr-only" for="eokul-text">e-Okul’dan kopyalanan liste</label>
           <textarea id="eokul-text" rows="4" placeholder="Öğrenci listesini buraya yapıştırın (Ctrl + V)"></textarea>
           <button id="eokul-clipboard" class="btn">Panodan al</button>
         </div>
-        <div id="eokul-preview"></div>
+        <div id="eokul-preview" aria-live="polite"></div>
         <p id="eokul-error" class="form-error" role="alert"></p>
-        <div class="card-actions">
-          <label class="check"><input type="checkbox" id="eokul-replace"> Mevcut listeyi silip bununla değiştir</label>
-          <button id="eokul-import" class="btn primary" disabled>Listeye aktar</button>
-        </div>
       </div>
       <div class="card">
         <div class="card-title"><h2 id="roster-title">Listedeki öğrenciler</h2>

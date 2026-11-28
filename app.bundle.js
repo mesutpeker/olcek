@@ -4946,7 +4946,10 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
       panel.hidden = Number(panel.dataset.panel) !== step;
     });
     if (step === 1) fillInfo();
-    if (step === 2) renderRoster();
+    if (step === 2) {
+      renderRoster();
+      renderEokulNote();
+    }
     if (step === 3) {
       renderPicks();
       renderSheet();
@@ -5062,7 +5065,10 @@ ${meta.className} SINIFI T\xDCRK D\u0130L\u0130 VE EDEB\u0130YATI DERS\u0130
     evaluateAll();
     renderClassSelect();
     if (step === 1) fillInfo();
-    if (step === 2) renderRoster();
+    if (step === 2) {
+      renderRoster();
+      renderEokulNote();
+    }
     if (step === 3) {
       renderPicks();
       renderSheet();
@@ -5462,8 +5468,7 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}${levels}`)}"><b>K${k + 1}</b><span>${
     if (event.key === "ArrowLeft" && drawerIndex > 0) openDrawer(drawerIndex - 1);
     if (event.key === "ArrowRight" && drawerIndex < students().length - 1) openDrawer(drawerIndex + 1);
   });
-  var eokulParsed = null;
-  var pasted = null;
+  var lastImport = null;
   function tableRows(html) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     return [...doc.querySelectorAll("tr")].map((tr) => [...tr.cells].map((td) => ({
@@ -5471,24 +5476,15 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}${levels}`)}"><b>K${k + 1}</b><span>${
       key: [...td.querySelectorAll("[id]")].map((el) => el.id.match(/lbl(SZL\d|TPU|Y\d)_/)?.[1]).find(Boolean) || ""
     })));
   }
-  function readEokul(value) {
-    if (pasted?.text === value) {
+  function readEokul(text2, html) {
+    if (html && /<tr[\s>]/i.test(html)) {
       try {
-        const table = eokulFromCells(tableRows(pasted.html));
+        const table = eokulFromCells(tableRows(html));
         if (table) return table;
       } catch {
       }
     }
-    return parseEokul(value);
-  }
-  function openEokul(textValue, html = "") {
-    showStep(2);
-    if (typeof textValue === "string") {
-      $("eokul-text").value = textValue;
-      pasted = html ? { text: textValue, html } : null;
-    }
-    previewEokul();
-    $("eokul-text").focus();
+    return parseEokul(text2);
   }
   var savedColumns = () => {
     try {
@@ -5497,65 +5493,164 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}${levels}`)}"><b>K${k + 1}</b><span>${
       return {};
     }
   };
-  function previewEokul() {
-    const value = $("eokul-text").value;
-    eokulParsed = null;
-    $("eokul-error").textContent = "";
-    if (!value.trim()) {
-      $("eokul-preview").innerHTML = "";
-      $("eokul-import").disabled = true;
-      $("eokul-import").textContent = "Listeye aktar";
-      return;
-    }
-    try {
-      eokulParsed = readEokul(value);
-    } catch (e2) {
-      $("eokul-preview").innerHTML = "";
-      $("eokul-error").textContent = e2.message;
-      $("eokul-import").disabled = true;
-      return;
-    }
-    const { students: list, columns, labels } = eokulParsed, used = [...Array(columns).keys()].filter((c) => list.some((s) => s.grades[c]));
-    const name = (c) => labels?.[c] || `${c + 1}. not s\xFCtunu`, filled = (c) => list.filter((s) => s.grades[c]).length;
-    const sample = (c) => [...new Set(list.map((s) => s.grades[c]).filter(Boolean))].slice(0, 3).join(", ");
-    const saved = savedColumns(), chosen = (p) => {
-      if (labels) {
-        const c = labels.indexOf(`${p}. Perf.`);
+  var usedColumns = (parsed) => [...Array(parsed.columns).keys()].filter((c) => parsed.students.some((s) => s.grades[c]));
+  function defaultColumns(parsed) {
+    const used = usedColumns(parsed), saved = savedColumns();
+    const chosen = (p) => {
+      if (parsed.labels) {
+        const c = parsed.labels.indexOf(`${p}. Perf.`);
         return used.includes(c) ? String(c) : "";
       }
-      return String(saved[p] ?? "");
+      return saved[p] !== void 0 && saved[p] !== "" && used.includes(Number(saved[p])) ? String(saved[p]) : "";
     };
-    const select = (p) => `<label>${p}. performans notu<select id="eokul-p${p}"><option value="">Aktarma (bo\u015F b\u0131rak)</option>${used.map((c) => `<option value="${c}" ${chosen(p) === String(c) ? "selected" : ""}>${esc(name(c))} (\xF6rn. ${esc(sample(c))} \xB7 ${filled(c)} \xF6\u011Frencide)</option>`).join("")}</select></label>`;
-    const known = new Set(students().map((s) => s.no.trim()).filter(Boolean)), fresh = list.filter((s) => !known.has(s.no)).length;
-    const merge = $("eokul-replace").checked || !known.size ? "" : ` \xB7 ${fresh} yeni \xF6\u011Frenci eklenecek, ${list.length - fresh} \xF6\u011Frenci numaras\u0131yla e\u015Fle\u015Fip g\xFCncellenecek`;
-    const intro = labels ? "Kopyadaki not s\xFCtunlar\u0131 e-Okul\u2019daki adlar\u0131yla e\u015Fle\u015Ftirildi; gerekirse de\u011Fi\u015Ftirin." : "Kopyada not s\xFCtunlar\u0131 da var. e-Okul\u2019daki s\xFCtun s\u0131ras\u0131na g\xF6re hangisinin hangi performans oldu\u011Funu se\xE7in; emin de\u011Filseniz <b>Aktarma</b> b\u0131rak\u0131n.";
-    $("eokul-preview").innerHTML = `<div class="eokul-found"><b>\u2713 ${list.length} \xF6\u011Frenci bulundu</b>${merge}</div>${used.length ? `<div class="eokul-map"><p>${intro}</p><div class="form-grid">${select(1)}${select(2)}</div><p id="eokul-nogrades" class="form-warn" hidden>Not s\xFCtunu se\xE7ilmedi: yaln\u0131zca numara ve adlar aktar\u0131l\u0131r. Notlar\u0131 da almak i\xE7in yukar\u0131dan s\xFCtunlar\u0131 se\xE7in.</p></div>` : ""}<div class="eokul-table"><table><thead><tr><th>No</th><th>Ad\u0131 soyad\u0131</th>${used.map((c) => `<th>${esc(name(c))}</th>`).join("")}</tr></thead><tbody>${list.slice(0, 6).map((s) => `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td>${used.map((c) => `<td>${esc(s.grades[c] || "")}</td>`).join("")}</tr>`).join("")}${list.length > 6 ? `<tr><td colspan="${2 + used.length}" class="muted">\u2026 ${list.length - 6} \xF6\u011Frenci daha</td></tr>` : ""}</tbody></table></div>`;
-    $("eokul-import").disabled = false;
-    updateEokulButton();
+    return { 1: chosen(1), 2: chosen(2) };
   }
-  function updateEokulButton() {
-    if (!eokulParsed) return;
-    const choices = [$("eokul-p1"), $("eokul-p2")].filter(Boolean), none = choices.length > 0 && choices.every((s) => s.value === "");
-    $("eokul-import").textContent = `${eokulParsed.students.length} \xF6\u011Frenciyi listeye aktar${none ? " (notsuz)" : ""}`;
-    if ($("eokul-nogrades")) $("eokul-nogrades").hidden = !none;
+  function mergeEokul({ parsed, map, before, dropMissing }) {
+    const list = structuredClone(before.filter((s) => !isBlank(s)));
+    const byNo = new Map(list.filter((s) => s.no.trim()).map((s) => [s.no.trim(), s]));
+    const counts = { added: 0, updated: 0, grades: 0, absent: 0, bad: 0 };
+    for (const e2 of parsed.students) {
+      let s = byNo.get(e2.no);
+      if (s) {
+        s.name = e2.name;
+        counts.updated++;
+      } else {
+        s = { ...blankStudent(), no: e2.no, name: e2.name };
+        list.push(s);
+        byNo.set(e2.no, s);
+        counts.added++;
+      }
+      for (const p of [1, 2]) {
+        if (map[p] === "") continue;
+        const value = (e2.grades[Number(map[p])] || "").trim();
+        if (!value) continue;
+        if (/^g(irmedi)?$/i.test(value)) {
+          counts.absent++;
+          continue;
+        }
+        try {
+          parseGrade(value);
+          s[`p${p}`] = value.slice(0, 6);
+          delete s[`accepted${p}`];
+          delete s[`manual${p}`];
+          counts.grades++;
+        } catch {
+          counts.bad++;
+        }
+      }
+    }
+    const copied = new Set(parsed.students.map((e2) => e2.no)), missing = list.filter((s) => !copied.has(s.no.trim()));
+    return { list: dropMissing ? list.filter((s) => copied.has(s.no.trim())) : list, missing: missing.length, ...counts };
   }
-  $("eokul-preview").addEventListener("change", updateEokulButton);
-  $("eokul-text").addEventListener("paste", (event) => {
-    const html = event.clipboardData?.getData("text/html") || "", text2 = event.clipboardData?.getData("text/plain") || "";
-    if (!html || !/<tr[\s>]/i.test(html) || !text2.trim()) {
-      pasted = null;
+  var importSummary = (r) => `${r.added} \xF6\u011Frenci eklendi${r.updated ? `, ${r.updated} g\xFCncellendi` : ""}${r.grades ? `, ${r.grades} not al\u0131nd\u0131` : ""}${r.absent ? `, ${r.absent} \u201CG\u201D (girmedi) bo\u015F b\u0131rak\u0131ld\u0131` : ""}${r.bad ? `, ${r.bad} ge\xE7ersiz not atland\u0131` : ""}`;
+  function applyEokul() {
+    const imp = lastImport;
+    $("eokul-error").textContent = "";
+    if (imp.map[1] !== "" && imp.map[1] === imp.map[2]) {
+      $("eokul-error").textContent = "\u0130ki performans i\xE7in ayn\u0131 s\xFCtun se\xE7ilemez.";
+      return false;
+    }
+    const result = mergeEokul(imp);
+    if (result.list.length > MAX_STUDENTS) {
+      $("eokul-error").textContent = `Bir s\u0131n\u0131fta en fazla ${MAX_STUDENTS} \xF6\u011Frenci olabilir.`;
+      return false;
+    }
+    cls().students = result.list;
+    imp.result = result;
+    imp.after = JSON.stringify(result.list);
+    renderAll();
+    renderEokulNote();
+    return true;
+  }
+  function importEokul(text2, html = "") {
+    $("eokul-error").textContent = "";
+    let parsed;
+    try {
+      parsed = readEokul(text2, html);
+    } catch (e2) {
+      lastImport = null;
+      renderEokulNote();
+      $("eokul-text").value = text2;
+      $("eokul-error").textContent = e2.message;
       return;
     }
-    event.preventDefault();
-    $("eokul-text").value = text2;
-    pasted = { text: text2, html };
-    previewEokul();
+    const restore = snapshot();
+    lastImport = { classId: ws.activeId, parsed, map: defaultColumns(parsed), before: structuredClone(students()), dropMissing: false };
+    if (!applyEokul()) {
+      lastImport = null;
+      renderEokulNote();
+      $("eokul-text").value = text2;
+      return;
+    }
+    $("eokul-text").value = "";
+    undoable(`${importSummary(lastImport.result)}.`, () => {
+      lastImport = null;
+      renderEokulNote();
+      restore();
+    });
+  }
+  function openEokul(text2, html = "") {
+    showStep(2);
+    importEokul(text2, html);
+  }
+  function renderEokulNote() {
+    const imp = lastImport, box = $("eokul-preview");
+    if (!imp || imp.classId !== ws.activeId) {
+      box.innerHTML = "";
+      return;
+    }
+    const { parsed, map, result } = imp, used = usedColumns(parsed), labels = parsed.labels;
+    const name = (c) => labels?.[c] || `${c + 1}. not s\xFCtunu`, filled = (c) => parsed.students.filter((s) => s.grades[c]).length;
+    const sample = (c) => [...new Set(parsed.students.map((s) => s.grades[c]).filter(Boolean))].slice(0, 3).join(", ");
+    const select = (p) => `<label>${p}. performans notu<select data-eokul-p="${p}"><option value="">Aktarma (bo\u015F b\u0131rak)</option>${used.map((c) => `<option value="${c}" ${map[p] === String(c) ? "selected" : ""}>${esc(name(c))} (\xF6rn. ${esc(sample(c))} \xB7 ${filled(c)} \xF6\u011Frencide)</option>`).join("")}</select></label>`;
+    const none = map[1] === "" && map[2] === "";
+    const intro = labels ? "Not s\xFCtunlar\u0131 e-Okul\u2019daki adlar\u0131yla e\u015Fle\u015Ftirildi; gerekirse de\u011Fi\u015Ftirin." : "Kopyada not s\xFCtunlar\u0131 da var. e-Okul\u2019daki s\xFCtun s\u0131ras\u0131na g\xF6re hangisinin hangi performans oldu\u011Funu se\xE7in; se\xE7im listeye hemen i\u015Flenir.";
+    const columns = used.length ? `<div class="eokul-map"><p>${intro}</p><div class="form-grid">${select(1)}${select(2)}</div>${none ? '<p class="form-warn">Not s\xFCtunu se\xE7ilmedi: yaln\u0131zca numara ve adlar aktar\u0131ld\u0131. Notlar\u0131 da almak i\xE7in yukar\u0131dan s\xFCtunlar\u0131 se\xE7in.</p>' : ""}</div>` : "";
+    const missing = !result.missing ? "" : imp.dropMissing ? `<div class="eokul-missing"><span>Bu kopyada olmayan ${result.missing} \xF6\u011Frenci listeden \xE7\u0131kar\u0131ld\u0131.</span><button class="btn" data-eokul-missing="keep">Geri getir</button></div>` : `<div class="eokul-missing"><span>\xD6nceki listede olup bu kopyada olmayan ${result.missing} \xF6\u011Frenci listede duruyor.</span><button class="btn" data-eokul-missing="drop">Listeden \xE7\u0131kar</button></div>`;
+    box.innerHTML = `<div class="eokul-found"><b>\u2713 ${parsed.students.length} \xF6\u011Frenci listeye aktar\u0131ld\u0131</b> \xB7 ${importSummary(result)}.</div>${columns}${missing}`;
+  }
+  function changeEokul(change) {
+    if (!lastImport) return;
+    if (JSON.stringify(students()) !== lastImport.after) {
+      lastImport = null;
+      renderEokulNote();
+      return toast("Liste yap\u0131\u015Ft\u0131rmadan sonra de\u011Fi\u015Fti\u011Fi i\xE7in bu se\xE7im uygulanamad\u0131. Gerekirse listeyi yeniden yap\u0131\u015Ft\u0131r\u0131n.");
+    }
+    const previous = { map: { ...lastImport.map }, dropMissing: lastImport.dropMissing };
+    Object.assign(lastImport, change);
+    if (!applyEokul()) {
+      Object.assign(lastImport, previous);
+      renderEokulNote();
+      return;
+    }
+    if (change.map && !lastImport.parsed.labels) try {
+      localStorage.setItem(EOKUL_KEY, JSON.stringify(lastImport.map));
+    } catch {
+    }
+  }
+  $("eokul-preview").addEventListener("change", (event) => {
+    const p = event.target.dataset?.eokulP;
+    if (!p || !lastImport) return;
+    changeEokul({ map: { ...lastImport.map, [p]: event.target.value } });
   });
-  $("eokul-text").addEventListener("input", previewEokul);
-  $("eokul-replace").addEventListener("change", previewEokul);
+  $("eokul-preview").addEventListener("click", (event) => {
+    const action = event.target.closest?.("[data-eokul-missing]")?.dataset.eokulMissing;
+    if (!action) return;
+    changeEokul({ dropMissing: action === "drop" });
+  });
+  $("eokul-text").addEventListener("paste", (event) => {
+    const text2 = event.clipboardData?.getData("text/plain") || "";
+    if (!text2.trim()) return;
+    event.preventDefault();
+    importEokul(text2, event.clipboardData?.getData("text/html") || "");
+  });
+  $("eokul-text").addEventListener("input", (event) => {
+    if (/^insertFrom(Drop|Paste)/.test(event.inputType || "") && $("eokul-text").value.trim()) importEokul($("eokul-text").value);
+    else $("eokul-error").textContent = "";
+  });
   $("eokul-clipboard").onclick = async () => {
+    let text2 = "", html = "";
     try {
-      let text2 = "", html = "";
       try {
         for (const item of await navigator.clipboard.read()) {
           if (item.types.includes("text/html")) html = await (await item.getType("text/html")).text();
@@ -5565,70 +5660,12 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}${levels}`)}"><b>K${k + 1}</b><span>${
       }
       if (!text2) text2 = await navigator.clipboard.readText();
       if (!text2.trim()) throw new Error();
-      $("eokul-text").value = text2;
-      pasted = html ? { text: text2, html } : null;
-      previewEokul();
     } catch {
       $("eokul-error").textContent = "Pano okunamad\u0131. Kutuya t\u0131klay\u0131p Ctrl + V (Mac\u2019te \u2318 + V) ile yap\u0131\u015Ft\u0131r\u0131n.";
       $("eokul-text").focus();
-    }
-  };
-  $("eokul-import").onclick = () => {
-    if (!eokulParsed) return;
-    const map = { 1: $("eokul-p1")?.value ?? "", 2: $("eokul-p2")?.value ?? "" };
-    if (map[1] !== "" && map[1] === map[2]) {
-      $("eokul-error").textContent = "\u0130ki performans i\xE7in ayn\u0131 s\xFCtun se\xE7ilemez.";
       return;
     }
-    if (!eokulParsed.labels) try {
-      localStorage.setItem(EOKUL_KEY, JSON.stringify(map));
-    } catch {
-    }
-    const replace = $("eokul-replace").checked, list = replace ? [] : structuredClone(students().filter((s) => !isBlank(s)));
-    const byNo = new Map(list.filter((s) => s.no.trim()).map((s) => [s.no.trim(), s]));
-    let added = 0, updated = 0, bad = 0, grades = 0, absent = 0;
-    for (const e2 of eokulParsed.students) {
-      let s = byNo.get(e2.no);
-      if (s) {
-        s.name = e2.name;
-        updated++;
-      } else {
-        s = { ...blankStudent(), no: e2.no, name: e2.name };
-        list.push(s);
-        byNo.set(e2.no, s);
-        added++;
-      }
-      for (const p of [1, 2]) {
-        if (map[p] === "") continue;
-        const value = (e2.grades[Number(map[p])] || "").trim();
-        if (!value) continue;
-        if (/^g(irmedi)?$/i.test(value)) {
-          absent++;
-          continue;
-        }
-        try {
-          parseGrade(value);
-          s[`p${p}`] = value.slice(0, 6);
-          delete s[`accepted${p}`];
-          delete s[`manual${p}`];
-          grades++;
-        } catch {
-          bad++;
-        }
-      }
-    }
-    if (list.length > MAX_STUDENTS) {
-      $("eokul-error").textContent = `Bir s\u0131n\u0131fta en fazla ${MAX_STUDENTS} \xF6\u011Frenci olabilir.`;
-      return;
-    }
-    const restore = snapshot();
-    cls().students = list;
-    $("eokul-text").value = "";
-    pasted = null;
-    $("eokul-replace").checked = false;
-    previewEokul();
-    renderAll();
-    undoable(`${added} \xF6\u011Frenci eklendi${updated ? `, ${updated} g\xFCncellendi` : ""}${grades ? `, ${grades} not al\u0131nd\u0131` : ""}${absent ? `, ${absent} \u201CG\u201D (girmedi) bo\u015F b\u0131rak\u0131ld\u0131` : ""}${bad ? `, ${bad} ge\xE7ersiz not atland\u0131` : ""}.`, restore);
+    importEokul(text2, html);
   };
   function renderRoster() {
     const list = students(), count = list.filter((s) => !isBlank(s)).length;

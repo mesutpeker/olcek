@@ -157,7 +157,7 @@ function showStep(n) {
   step = Math.min(STEPS.length, Math.max(1, n));
   document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = Number(panel.dataset.panel) !== step; });
   if (step === 1) fillInfo();
-  if (step === 2) renderRoster();
+  if (step === 2) { renderRoster(); renderEokulNote(); }
   if (step === 3) { renderPicks(); renderSheet(); }
   if (step === 4) renderOutput();
   renderSteps();
@@ -266,7 +266,7 @@ function renderClassSelect() {
 function renderAll() {
   evaluateAll(); renderClassSelect();
   if (step === 1) fillInfo();
-  if (step === 2) renderRoster();
+  if (step === 2) { renderRoster(); renderEokulNote(); }
   if (step === 3) { renderPicks(); renderSheet(); }
   if (step === 4) renderOutput();
   renderSteps();
@@ -547,9 +547,11 @@ $('student-dialog').addEventListener('keydown', event => {
 });
 
 // ---------- 2. Student list: e-Okul copy and roster ----------
-// pasted: the HTML of the last paste and the text it put in the box. The HTML table keeps
-// every column (e-Okul's plain text drops empty cells), so it is read while the text is unchanged.
-let eokulParsed = null, pasted = null;
+// A pasted e-Okul list goes into the roster at once: no extra button to press. The note
+// under the box then says what was taken, lets the teacher pick other grade columns and
+// drop the students the copy does not have; the toast undoes the whole paste.
+// lastImport: the paste the note describes, with the list before it so the choices can be redone.
+let lastImport = null;
 function tableRows(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   return [...doc.querySelectorAll('tr')].map(tr => [...tr.cells].map(td => ({
@@ -557,83 +559,120 @@ function tableRows(html) {
     key: [...td.querySelectorAll('[id]')].map(el => el.id.match(/lbl(SZL\d|TPU|Y\d)_/)?.[1]).find(Boolean) || '',
   })));
 }
-function readEokul(value) {
-  if (pasted?.text === value) { try { const table = eokulFromCells(tableRows(pasted.html)); if (table) return table; } catch {} }
-  return parseEokul(value);
-}
-function openEokul(textValue, html = '') {
-  showStep(2);
-  if (typeof textValue === 'string') { $('eokul-text').value = textValue; pasted = html ? { text: textValue, html } : null; }
-  previewEokul();
-  $('eokul-text').focus();
+// The HTML table keeps every column (e-Okul's plain text drops empty cells), so it is read first.
+function readEokul(text, html) {
+  if (html && /<tr[\s>]/i.test(html)) { try { const table = eokulFromCells(tableRows(html)); if (table) return table; } catch {} }
+  return parseEokul(text);
 }
 const savedColumns = () => { try { return JSON.parse(localStorage.getItem(EOKUL_KEY)) || {}; } catch { return {}; } };
-function previewEokul() {
-  const value = $('eokul-text').value; eokulParsed = null; $('eokul-error').textContent = '';
-  if (!value.trim()) { $('eokul-preview').innerHTML = ''; $('eokul-import').disabled = true; $('eokul-import').textContent = 'Listeye aktar'; return; }
-  try { eokulParsed = readEokul(value); } catch (e) { $('eokul-preview').innerHTML = ''; $('eokul-error').textContent = e.message; $('eokul-import').disabled = true; return; }
-  const { students: list, columns, labels } = eokulParsed, used = [...Array(columns).keys()].filter(c => list.some(s => s.grades[c]));
-  const name = c => labels?.[c] || `${c + 1}. not sütunu`, filled = c => list.filter(s => s.grades[c]).length;
-  const sample = c => [...new Set(list.map(s => s.grades[c]).filter(Boolean))].slice(0, 3).join(', ');
-  // e-Okul's own column names decide the choice ("1. Perf." is the 1st performance); without them the last choice is offered.
-  const saved = savedColumns(), chosen = p => { if (labels) { const c = labels.indexOf(`${p}. Perf.`); return used.includes(c) ? String(c) : ''; } return String(saved[p] ?? ''); };
-  const select = p => `<label>${p}. performans notu<select id="eokul-p${p}"><option value="">Aktarma (boş bırak)</option>${used.map(c => `<option value="${c}" ${chosen(p) === String(c) ? 'selected' : ''}>${esc(name(c))} (örn. ${esc(sample(c))} · ${filled(c)} öğrencide)</option>`).join('')}</select></label>`;
-  const known = new Set(students().map(s => s.no.trim()).filter(Boolean)), fresh = list.filter(s => !known.has(s.no)).length;
-  const merge = $('eokul-replace').checked || !known.size ? '' : ` · ${fresh} yeni öğrenci eklenecek, ${list.length - fresh} öğrenci numarasıyla eşleşip güncellenecek`;
-  const intro = labels ? 'Kopyadaki not sütunları e-Okul’daki adlarıyla eşleştirildi; gerekirse değiştirin.' : 'Kopyada not sütunları da var. e-Okul’daki sütun sırasına göre hangisinin hangi performans olduğunu seçin; emin değilseniz <b>Aktarma</b> bırakın.';
-  $('eokul-preview').innerHTML = `<div class="eokul-found"><b>✓ ${list.length} öğrenci bulundu</b>${merge}</div>${used.length ? `<div class="eokul-map"><p>${intro}</p><div class="form-grid">${select(1)}${select(2)}</div><p id="eokul-nogrades" class="form-warn" hidden>Not sütunu seçilmedi: yalnızca numara ve adlar aktarılır. Notları da almak için yukarıdan sütunları seçin.</p></div>` : ''}<div class="eokul-table"><table><thead><tr><th>No</th><th>Adı soyadı</th>${used.map(c => `<th>${esc(name(c))}</th>`).join('')}</tr></thead><tbody>${list.slice(0, 6).map(s => `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td>${used.map(c => `<td>${esc(s.grades[c] || '')}</td>`).join('')}</tr>`).join('')}${list.length > 6 ? `<tr><td colspan="${2 + used.length}" class="muted">… ${list.length - 6} öğrenci daha</td></tr>` : ''}</tbody></table></div>`;
-  $('eokul-import').disabled = false; updateEokulButton();
+const usedColumns = parsed => [...Array(parsed.columns).keys()].filter(c => parsed.students.some(s => s.grades[c]));
+// e-Okul's own column names decide the choice ("1. Perf." is the 1st performance); without them the last choice is used.
+function defaultColumns(parsed) {
+  const used = usedColumns(parsed), saved = savedColumns();
+  const chosen = p => {
+    if (parsed.labels) { const c = parsed.labels.indexOf(`${p}. Perf.`); return used.includes(c) ? String(c) : ''; }
+    return saved[p] !== undefined && saved[p] !== '' && used.includes(Number(saved[p])) ? String(saved[p]) : '';
+  };
+  return { 1: chosen(1), 2: chosen(2) };
 }
-// Says plainly when the copy holds grades but none of its columns will be imported.
-function updateEokulButton() {
-  if (!eokulParsed) return;
-  const choices = [$('eokul-p1'), $('eokul-p2')].filter(Boolean), none = choices.length > 0 && choices.every(s => s.value === '');
-  $('eokul-import').textContent = `${eokulParsed.students.length} öğrenciyi listeye aktar${none ? ' (notsuz)' : ''}`;
-  if ($('eokul-nogrades')) $('eokul-nogrades').hidden = !none;
-}
-$('eokul-preview').addEventListener('change', updateEokulButton);
-$('eokul-text').addEventListener('paste', event => {
-  const html = event.clipboardData?.getData('text/html') || '', text = event.clipboardData?.getData('text/plain') || '';
-  if (!html || !/<tr[\s>]/i.test(html) || !text.trim()) { pasted = null; return; }
-  // The box takes the whole copied list; its HTML is kept to read the columns exactly.
-  event.preventDefault();
-  $('eokul-text').value = text; pasted = { text, html }; previewEokul();
-});
-$('eokul-text').addEventListener('input', previewEokul);
-$('eokul-replace').addEventListener('change', previewEokul);
-$('eokul-clipboard').onclick = async () => {
-  try {
-    let text = '', html = '';
-    // The HTML flavour keeps empty cells; browsers that cannot read it give the text alone.
-    try { for (const item of await navigator.clipboard.read()) { if (item.types.includes('text/html')) html = await (await item.getType('text/html')).text(); if (item.types.includes('text/plain')) text = await (await item.getType('text/plain')).text(); } } catch {}
-    if (!text) text = await navigator.clipboard.readText();
-    if (!text.trim()) throw new Error();
-    $('eokul-text').value = text; pasted = html ? { text, html } : null; previewEokul();
-  } catch { $('eokul-error').textContent = 'Pano okunamadı. Kutuya tıklayıp Ctrl + V (Mac’te ⌘ + V) ile yapıştırın.'; $('eokul-text').focus(); }
-};
-$('eokul-import').onclick = () => {
-  if (!eokulParsed) return;
-  const map = { 1: $('eokul-p1')?.value ?? '', 2: $('eokul-p2')?.value ?? '' };
-  if (map[1] !== '' && map[1] === map[2]) { $('eokul-error').textContent = 'İki performans için aynı sütun seçilemez.'; return; }
-  if (!eokulParsed.labels) try { localStorage.setItem(EOKUL_KEY, JSON.stringify(map)); } catch {}
-  const replace = $('eokul-replace').checked, list = replace ? [] : structuredClone(students().filter(s => !isBlank(s)));
+// The class list after the paste, built from the list before it: a student with the same
+// number gets the new name (and grades), the others are added.
+function mergeEokul({ parsed, map, before, dropMissing }) {
+  const list = structuredClone(before.filter(s => !isBlank(s)));
   const byNo = new Map(list.filter(s => s.no.trim()).map(s => [s.no.trim(), s]));
-  let added = 0, updated = 0, bad = 0, grades = 0, absent = 0;
-  for (const e of eokulParsed.students) {
+  const counts = { added: 0, updated: 0, grades: 0, absent: 0, bad: 0 };
+  for (const e of parsed.students) {
     let s = byNo.get(e.no);
-    if (s) { s.name = e.name; updated++; } else { s = { ...blankStudent(), no: e.no, name: e.name }; list.push(s); byNo.set(e.no, s); added++; }
+    if (s) { s.name = e.name; counts.updated++; } else { s = { ...blankStudent(), no: e.no, name: e.name }; list.push(s); byNo.set(e.no, s); counts.added++; }
     for (const p of [1, 2]) {
       if (map[p] === '') continue;
       const value = (e.grades[Number(map[p])] || '').trim(); if (!value) continue;
       // "G": the student did not take part; the grade stays blank.
-      if (/^g(irmedi)?$/i.test(value)) { absent++; continue; }
-      try { parseGrade(value); s[`p${p}`] = value.slice(0, 6); delete s[`accepted${p}`]; delete s[`manual${p}`]; grades++; } catch { bad++; }
+      if (/^g(irmedi)?$/i.test(value)) { counts.absent++; continue; }
+      try { parseGrade(value); s[`p${p}`] = value.slice(0, 6); delete s[`accepted${p}`]; delete s[`manual${p}`]; counts.grades++; } catch { counts.bad++; }
     }
   }
-  if (list.length > MAX_STUDENTS) { $('eokul-error').textContent = `Bir sınıfta en fazla ${MAX_STUDENTS} öğrenci olabilir.`; return; }
+  const copied = new Set(parsed.students.map(e => e.no)), missing = list.filter(s => !copied.has(s.no.trim()));
+  return { list: dropMissing ? list.filter(s => copied.has(s.no.trim())) : list, missing: missing.length, ...counts };
+}
+const importSummary = r => `${r.added} öğrenci eklendi${r.updated ? `, ${r.updated} güncellendi` : ''}${r.grades ? `, ${r.grades} not alındı` : ''}${r.absent ? `, ${r.absent} “G” (girmedi) boş bırakıldı` : ''}${r.bad ? `, ${r.bad} geçersiz not atlandı` : ''}`;
+// Puts the paste (with the current choices) into the class; false when it cannot be applied.
+function applyEokul() {
+  const imp = lastImport; $('eokul-error').textContent = '';
+  if (imp.map[1] !== '' && imp.map[1] === imp.map[2]) { $('eokul-error').textContent = 'İki performans için aynı sütun seçilemez.'; return false; }
+  const result = mergeEokul(imp);
+  if (result.list.length > MAX_STUDENTS) { $('eokul-error').textContent = `Bir sınıfta en fazla ${MAX_STUDENTS} öğrenci olabilir.`; return false; }
+  cls().students = result.list; imp.result = result; imp.after = JSON.stringify(result.list);
+  renderAll(); renderEokulNote();
+  return true;
+}
+function importEokul(text, html = '') {
+  $('eokul-error').textContent = '';
+  let parsed;
+  try { parsed = readEokul(text, html); } catch (e) { lastImport = null; renderEokulNote(); $('eokul-text').value = text; $('eokul-error').textContent = e.message; return; }
   const restore = snapshot();
-  cls().students = list; $('eokul-text').value = ''; pasted = null; $('eokul-replace').checked = false; previewEokul(); renderAll();
-  undoable(`${added} öğrenci eklendi${updated ? `, ${updated} güncellendi` : ''}${grades ? `, ${grades} not alındı` : ''}${absent ? `, ${absent} “G” (girmedi) boş bırakıldı` : ''}${bad ? `, ${bad} geçersiz not atlandı` : ''}.`, restore);
+  lastImport = { classId: ws.activeId, parsed, map: defaultColumns(parsed), before: structuredClone(students()), dropMissing: false };
+  if (!applyEokul()) { lastImport = null; renderEokulNote(); $('eokul-text').value = text; return; }
+  $('eokul-text').value = '';
+  undoable(`${importSummary(lastImport.result)}.`, () => { lastImport = null; renderEokulNote(); restore(); });
+}
+function openEokul(text, html = '') { showStep(2); importEokul(text, html); }
+// The note under the box: what the last paste did, the grade columns and the students it lacks.
+function renderEokulNote() {
+  const imp = lastImport, box = $('eokul-preview');
+  if (!imp || imp.classId !== ws.activeId) { box.innerHTML = ''; return; }
+  const { parsed, map, result } = imp, used = usedColumns(parsed), labels = parsed.labels;
+  const name = c => labels?.[c] || `${c + 1}. not sütunu`, filled = c => parsed.students.filter(s => s.grades[c]).length;
+  const sample = c => [...new Set(parsed.students.map(s => s.grades[c]).filter(Boolean))].slice(0, 3).join(', ');
+  const select = p => `<label>${p}. performans notu<select data-eokul-p="${p}"><option value="">Aktarma (boş bırak)</option>${used.map(c => `<option value="${c}" ${map[p] === String(c) ? 'selected' : ''}>${esc(name(c))} (örn. ${esc(sample(c))} · ${filled(c)} öğrencide)</option>`).join('')}</select></label>`;
+  const none = map[1] === '' && map[2] === '';
+  const intro = labels ? 'Not sütunları e-Okul’daki adlarıyla eşleştirildi; gerekirse değiştirin.' : 'Kopyada not sütunları da var. e-Okul’daki sütun sırasına göre hangisinin hangi performans olduğunu seçin; seçim listeye hemen işlenir.';
+  const columns = used.length ? `<div class="eokul-map"><p>${intro}</p><div class="form-grid">${select(1)}${select(2)}</div>${none ? '<p class="form-warn">Not sütunu seçilmedi: yalnızca numara ve adlar aktarıldı. Notları da almak için yukarıdan sütunları seçin.</p>' : ''}</div>` : '';
+  const missing = !result.missing ? '' : imp.dropMissing
+    ? `<div class="eokul-missing"><span>Bu kopyada olmayan ${result.missing} öğrenci listeden çıkarıldı.</span><button class="btn" data-eokul-missing="keep">Geri getir</button></div>`
+    : `<div class="eokul-missing"><span>Önceki listede olup bu kopyada olmayan ${result.missing} öğrenci listede duruyor.</span><button class="btn" data-eokul-missing="drop">Listeden çıkar</button></div>`;
+  box.innerHTML = `<div class="eokul-found"><b>✓ ${parsed.students.length} öğrenci listeye aktarıldı</b> · ${importSummary(result)}.</div>${columns}${missing}`;
+}
+// A choice in the note redoes the paste on the list it started from, unless the list has changed since.
+function changeEokul(change) {
+  if (!lastImport) return;
+  if (JSON.stringify(students()) !== lastImport.after) {
+    lastImport = null; renderEokulNote();
+    return toast('Liste yapıştırmadan sonra değiştiği için bu seçim uygulanamadı. Gerekirse listeyi yeniden yapıştırın.');
+  }
+  const previous = { map: { ...lastImport.map }, dropMissing: lastImport.dropMissing };
+  Object.assign(lastImport, change);
+  if (!applyEokul()) { Object.assign(lastImport, previous); renderEokulNote(); return; }
+  if (change.map && !lastImport.parsed.labels) try { localStorage.setItem(EOKUL_KEY, JSON.stringify(lastImport.map)); } catch {}
+}
+$('eokul-preview').addEventListener('change', event => {
+  const p = event.target.dataset?.eokulP; if (!p || !lastImport) return;
+  changeEokul({ map: { ...lastImport.map, [p]: event.target.value } });
+});
+$('eokul-preview').addEventListener('click', event => {
+  const action = event.target.closest?.('[data-eokul-missing]')?.dataset.eokulMissing; if (!action) return;
+  changeEokul({ dropMissing: action === 'drop' });
+});
+$('eokul-text').addEventListener('paste', event => {
+  const text = event.clipboardData?.getData('text/plain') || '';
+  if (!text.trim()) return;
+  event.preventDefault();
+  importEokul(text, event.clipboardData?.getData('text/html') || '');
+});
+// Text dropped into the box is taken like a paste; typing only clears the old message.
+$('eokul-text').addEventListener('input', event => {
+  if (/^insertFrom(Drop|Paste)/.test(event.inputType || '') && $('eokul-text').value.trim()) importEokul($('eokul-text').value);
+  else $('eokul-error').textContent = '';
+});
+$('eokul-clipboard').onclick = async () => {
+  let text = '', html = '';
+  try {
+    // The HTML flavour keeps empty cells; browsers that cannot read it give the text alone.
+    try { for (const item of await navigator.clipboard.read()) { if (item.types.includes('text/html')) html = await (await item.getType('text/html')).text(); if (item.types.includes('text/plain')) text = await (await item.getType('text/plain')).text(); } } catch {}
+    if (!text) text = await navigator.clipboard.readText();
+    if (!text.trim()) throw new Error();
+  } catch { $('eokul-error').textContent = 'Pano okunamadı. Kutuya tıklayıp Ctrl + V (Mac’te ⌘ + V) ile yapıştırın.'; $('eokul-text').focus(); return; }
+  importEokul(text, html);
 };
 // Editable roster: number and name only; grades are entered in step 3.
 function renderRoster() {

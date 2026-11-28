@@ -268,10 +268,7 @@ textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace
 .eokul-map{margin-top:10px;padding:12px;border-radius:9px;border:1px solid var(--p1-line);background:#f7f9fe}
 .eokul-map p{font-size:13px;margin-bottom:8px}
 .eokul-map .form-warn{margin:10px 0 0;font-size:13px}
-.eokul-table{margin-top:10px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:9px}
-.eokul-table table{width:100%;border-collapse:collapse;font-size:13px}
-.eokul-table th,.eokul-table td{padding:5px 9px;border-bottom:1px solid #eef1f0;text-align:left;white-space:nowrap}
-.eokul-table th{background:#f2f5f4;font-size:12px;color:var(--muted);position:sticky;top:0}
+.eokul-missing{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--warn-soft);border:1px solid var(--warn-line);color:var(--warn);font-size:13px;font-weight:600}
 .issues-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:60vh;overflow:auto}
 .issues-list li{padding:9px 12px;border-radius:9px;background:var(--warn-soft);border:1px solid var(--warn-line)}
 .issues-list .btn.link{color:var(--warn);font-weight:500}
