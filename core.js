@@ -9,28 +9,54 @@ export function parseGrade(value) {
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(text) || Number(text) > 100) throw new Error('Not 0–100 arasında, en fazla iki ondalıklı olmalıdır.');
   return Number(text);
 }
-const hash = value => [...String(value)].reduce((n, c) => ((n * 31 + c.codePointAt(0)) >>> 0), 0);
+// Repeatable pseudo-random numbers: the same student always gets the same distribution.
+const hash = value => { let h = 2166136261; for (const c of String(value)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
+function random(seed) {
+  let a = hash(seed);
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const pick = (items, weights, next) => {
+  let r = next() * sum(weights);
+  for (let i = 0; i < items.length; i++) if ((r -= weights[i]) < 0) return items[i];
+  return items.at(-1);
+};
 
-// Dynamic programming uses only levels explicitly present in the reference.
+// How far a criterion strays from the scale's overall level: a criterion level is
+// chosen with weight exp(-SPREAD · d²), d = criterion share − scale share. Levels next
+// to the scale's share are common, a level further away is rare.
+const SPREAD = 40;
+// Criterion scores for a scale total, using only levels present in the reference.
+// Every combination that reaches the total is possible; the seed picks one, so
+// students with the same total get different criterion profiles.
+const restCache = new Map();
 export function allocate(rubric, target, seed = '') {
-  const offset = hash(seed + rubric.id) % rubric.criteria.length;
-  const order = rubric.criteria.map((_, i) => (i + offset) % rubric.criteria.length);
-  let states = new Map([[0, { cost: 0, values: [] }]]);
-  for (const i of order) {
-    const next = new Map();
-    for (const [total, state] of states) for (const point of rubric.criteria[i].points) {
-      const t = total + point;
-      if (t > target) continue;
-      const cost = state.cost + (point / rubric.criteria[i].points.at(-1) - target / rubric.max) ** 2;
-      if (!next.has(t) || cost < next.get(t).cost - 1e-10) next.set(t, { cost, values: [...state.values, point] });
+  const { criteria } = rubric, ratio = target / rubric.max;
+  const weight = (c, p) => Math.exp(-SPREAD * (p / c.points.at(-1) - ratio) ** 2);
+  // rest[i]: total of criteria i… → weighted number of ways to reach it.
+  const key = `${rubric.id}:${target}`;
+  let rest = restCache.get(key);
+  if (!rest) {
+    rest = Array.from({ length: criteria.length + 1 }, () => new Map());
+    rest[criteria.length].set(0, 1);
+    for (let i = criteria.length - 1; i >= 0; i--) for (const [t, w] of rest[i + 1]) for (const p of criteria[i].points) {
+      if (t + p <= target) rest[i].set(t + p, (rest[i].get(t + p) || 0) + w * weight(criteria[i], p));
     }
-    states = next;
+    restCache.set(key, rest);
   }
-  const chosen = states.get(target);
-  if (!chosen) throw new Error('Bu toplam, ölçeğin puan basamaklarıyla oluşturulamıyor.');
-  const values = [];
-  order.forEach((i, j) => { values[i] = chosen.values[j]; });
-  return values;
+  if (!rest[0].has(target)) throw new Error('Bu toplam, ölçeğin puan basamaklarıyla oluşturulamıyor.');
+  const next = random(`${seed}|${rubric.id}|${target}`);
+  let left = target;
+  return criteria.map((c, i) => {
+    const points = c.points.filter(p => rest[i + 1].has(left - p));
+    const p = pick(points, points.map(p => weight(c, p) * rest[i + 1].get(left - p)), next);
+    left -= p;
+    return p;
+  });
 }
 export const rubricsFor = (performance, level = DEFAULT_LEVEL) => levelOf(level).rubrics.filter(r => r.performance === performance);
 const scaled = (total, rubric) => round(total / rubric.max * 100);
@@ -79,10 +105,41 @@ function chooseTotals(target, performance, level) {
   totalCache.set(key, selected);
   return selected;
 }
+// Other scale totals that give exactly the same grade as the balanced ones, each scale
+// at most BAND points (100-point scale) from its balanced score. A student is then
+// stronger in one scale and weaker in another, as real scores are. Weight
+// exp(-Σd² / 2·SIGMA²), d = a scale's distance from its balanced score.
+const BAND = 12, SIGMA = 5;
+const optionCache = new Map();
+function totalsOptions(target, performance, level) {
+  const key = `${level}:${performance}:${target}`;
+  if (optionCache.has(key)) return optionCache.get(key);
+  const balanced = chooseTotals(target, performance, level);
+  const rubrics = rubricsFor(performance, level), { formula } = levelOf(level).performances[performance];
+  // Full marks stay full marks on every scale, even where rounding would allow less.
+  if (balanced.every((t, i) => t === rubrics[i].max)) { optionCache.set(key, { list: [balanced], weights: [1] }); return optionCache.get(key); }
+  const value = (r, t) => share(formula, r, t);
+  const goal = sum(balanced.map((t, i) => value(rubrics[i], t)));
+  const options = rubrics.map((r, i) => reachable(r).filter(t => Math.abs(scaled(t, r) - scaled(balanced[i], r)) <= BAND));
+  // The last scale completes the grade: look its total up by the value still missing.
+  const last = rubrics.length - 1, lastByValue = new Map();
+  for (const t of options[last]) { const v = value(rubrics[last], t); lastByValue.set(v, [...(lastByValue.get(v) || []), t]); }
+  const list = [];
+  const walk = (i, score, totals) => {
+    if (i === last) { for (const t of lastByValue.get(goal - score) || []) list.push([...totals, t]); return; }
+    for (const t of options[i]) walk(i + 1, score + value(rubrics[i], t), [...totals, t]);
+  };
+  walk(0, 0, []);
+  const weights = list.map(totals => Math.exp(-sum(totals.map((t, i) => (scaled(t, rubrics[i]) - scaled(balanced[i], rubrics[i])) ** 2)) / (2 * SIGMA ** 2)));
+  const result = { list, weights };
+  optionCache.set(key, result);
+  return result;
+}
 export function distribute(value, performance, seed = '', level = DEFAULT_LEVEL) {
   const target = parseGrade(value);
   if (target === null) return null;
-  const totals = chooseTotals(target, performance, level);
+  const { list, weights } = totalsOptions(target, performance, level);
+  const totals = pick(list, weights, random(`${seed}|${level}|${performance}|${target}`));
   const rubrics = rubricsFor(performance, level);
   const scores = Object.fromEntries(rubrics.map((r, i) => [r.id, allocate(r, totals[i], seed)]));
   const computed = calculate(scores, performance, level);

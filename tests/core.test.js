@@ -255,3 +255,22 @@ test('e-Okul copy with exam detail tables (Y D K Ort.) reads the performance col
   assert.deepEqual(byHeader.labels,['1. Perf.','2. Perf.']);assert.deepEqual(byHeader.students[0].grades,['','85']);
   assert.equal(eokulFromCells([[cell('12'),cell('ÖRNEK'),cell('85')]]),null);
 });
+test('Students with the same grade get varied, repeatable criterion scores',async()=>{
+  const { rubricsFor } = await import('../core.js');
+  const ids=Array.from({length:30},(_,i)=>`öğrenci-${i}`);
+  for(const level of [9,10,11])for(const p of [1,2])for(const grade of [60,80,85]){
+    const runs=ids.map(id=>distribute(grade,p,id,level)),first=runs[0];
+    // Same grade, same result for everyone; the same student always gets the same sheet.
+    runs.forEach(d=>{assert.equal(d.result,first.result);assert.equal(d.exact,first.exact);assert.ok(validScores(d.scores,p,level));});
+    assert.deepEqual(distribute(grade,p,ids[3],level).scores,runs[3].scores);
+    const sheets=new Set(runs.map(d=>JSON.stringify(d.scores)));
+    assert.ok(sheets.size>=25,`${level}. sınıf ${p}. performans ${grade}: ${sheets.size}/30 farklı çizelge`);
+    // Every scale stays near the grade on the 100-point scale.
+    for(const d of runs)rubricsFor(p,level).forEach((r,i)=>assert.ok(Math.abs(d.totals[i]/r.max*100-grade)<=20,`${r.name}: ${d.totals[i]}`));
+  }
+  // Full marks are full marks on every criterion.
+  for(const level of [9,10,11])for(const p of [1,2])for(const id of ids.slice(0,5)){
+    const d=distribute(100,p,id,level);
+    for(const r of rubricsFor(p,level))assert.deepEqual(d.scores[r.id],r.criteria.map(c=>c.points.at(-1)));
+  }
+});

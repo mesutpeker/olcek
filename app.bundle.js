@@ -3651,28 +3651,49 @@
     if (!/^\d{1,3}(\.\d{1,2})?$/.test(text2) || Number(text2) > 100) throw new Error("Not 0\u2013100 aras\u0131nda, en fazla iki ondal\u0131kl\u0131 olmal\u0131d\u0131r.");
     return Number(text2);
   }
-  var hash = (value) => [...String(value)].reduce((n, c) => n * 31 + c.codePointAt(0) >>> 0, 0);
+  var hash = (value) => {
+    let h = 2166136261;
+    for (const c of String(value)) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+    return h >>> 0;
+  };
+  function random(seed) {
+    let a = hash(seed);
+    return () => {
+      a = a + 1831565813 >>> 0;
+      let t = Math.imul(a ^ a >>> 15, a | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var pick = (items, weights, next) => {
+    let r = next() * sum(weights);
+    for (let i = 0; i < items.length; i++) if ((r -= weights[i]) < 0) return items[i];
+    return items.at(-1);
+  };
+  var SPREAD = 40;
+  var restCache = /* @__PURE__ */ new Map();
   function allocate(rubric, target, seed = "") {
-    const offset = hash(seed + rubric.id) % rubric.criteria.length;
-    const order = rubric.criteria.map((_, i) => (i + offset) % rubric.criteria.length);
-    let states = /* @__PURE__ */ new Map([[0, { cost: 0, values: [] }]]);
-    for (const i of order) {
-      const next = /* @__PURE__ */ new Map();
-      for (const [total, state] of states) for (const point of rubric.criteria[i].points) {
-        const t = total + point;
-        if (t > target) continue;
-        const cost = state.cost + (point / rubric.criteria[i].points.at(-1) - target / rubric.max) ** 2;
-        if (!next.has(t) || cost < next.get(t).cost - 1e-10) next.set(t, { cost, values: [...state.values, point] });
+    const { criteria } = rubric, ratio = target / rubric.max;
+    const weight = (c, p) => Math.exp(-SPREAD * (p / c.points.at(-1) - ratio) ** 2);
+    const key = `${rubric.id}:${target}`;
+    let rest = restCache.get(key);
+    if (!rest) {
+      rest = Array.from({ length: criteria.length + 1 }, () => /* @__PURE__ */ new Map());
+      rest[criteria.length].set(0, 1);
+      for (let i = criteria.length - 1; i >= 0; i--) for (const [t, w] of rest[i + 1]) for (const p of criteria[i].points) {
+        if (t + p <= target) rest[i].set(t + p, (rest[i].get(t + p) || 0) + w * weight(criteria[i], p));
       }
-      states = next;
+      restCache.set(key, rest);
     }
-    const chosen = states.get(target);
-    if (!chosen) throw new Error("Bu toplam, \xF6l\xE7e\u011Fin puan basamaklar\u0131yla olu\u015Fturulam\u0131yor.");
-    const values = [];
-    order.forEach((i, j) => {
-      values[i] = chosen.values[j];
+    if (!rest[0].has(target)) throw new Error("Bu toplam, \xF6l\xE7e\u011Fin puan basamaklar\u0131yla olu\u015Fturulam\u0131yor.");
+    const next = random(`${seed}|${rubric.id}|${target}`);
+    let left = target;
+    return criteria.map((c, i) => {
+      const points = c.points.filter((p2) => rest[i + 1].has(left - p2));
+      const p = pick(points, points.map((p2) => weight(c, p2) * rest[i + 1].get(left - p2)), next);
+      left -= p;
+      return p;
     });
-    return values;
   }
   var rubricsFor = (performance, level2 = DEFAULT_LEVEL) => levelOf(level2).rubrics.filter((r) => r.performance === performance);
   var scaled = (total, rubric) => round(total / rubric.max * 100);
@@ -3718,10 +3739,45 @@
     totalCache.set(key, selected);
     return selected;
   }
+  var BAND = 12;
+  var SIGMA = 5;
+  var optionCache = /* @__PURE__ */ new Map();
+  function totalsOptions(target, performance, level2) {
+    const key = `${level2}:${performance}:${target}`;
+    if (optionCache.has(key)) return optionCache.get(key);
+    const balanced2 = chooseTotals(target, performance, level2);
+    const rubrics = rubricsFor(performance, level2), { formula } = levelOf(level2).performances[performance];
+    if (balanced2.every((t, i) => t === rubrics[i].max)) {
+      optionCache.set(key, { list: [balanced2], weights: [1] });
+      return optionCache.get(key);
+    }
+    const value = (r, t) => share(formula, r, t);
+    const goal = sum(balanced2.map((t, i) => value(rubrics[i], t)));
+    const options = rubrics.map((r, i) => reachable(r).filter((t) => Math.abs(scaled(t, r) - scaled(balanced2[i], r)) <= BAND));
+    const last = rubrics.length - 1, lastByValue = /* @__PURE__ */ new Map();
+    for (const t of options[last]) {
+      const v = value(rubrics[last], t);
+      lastByValue.set(v, [...lastByValue.get(v) || [], t]);
+    }
+    const list = [];
+    const walk = (i, score, totals) => {
+      if (i === last) {
+        for (const t of lastByValue.get(goal - score) || []) list.push([...totals, t]);
+        return;
+      }
+      for (const t of options[i]) walk(i + 1, score + value(rubrics[i], t), [...totals, t]);
+    };
+    walk(0, 0, []);
+    const weights = list.map((totals) => Math.exp(-sum(totals.map((t, i) => (scaled(t, rubrics[i]) - scaled(balanced2[i], rubrics[i])) ** 2)) / (2 * SIGMA ** 2)));
+    const result = { list, weights };
+    optionCache.set(key, result);
+    return result;
+  }
   function distribute(value, performance, seed = "", level2 = DEFAULT_LEVEL) {
     const target = parseGrade(value);
     if (target === null) return null;
-    const totals = chooseTotals(target, performance, level2);
+    const { list, weights } = totalsOptions(target, performance, level2);
+    const totals = pick(list, weights, random(`${seed}|${level2}|${performance}|${target}`));
     const rubrics = rubricsFor(performance, level2);
     const scores = Object.fromEntries(rubrics.map((r, i) => [r.id, allocate(r, totals[i], seed)]));
     const computed = calculate(scores, performance, level2);
