@@ -5582,9 +5582,10 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}${levels}`)}"><b>K${k + 1}</b><span>${
       $("eokul-text").value = text2;
       return;
     }
-    $("eokul-text").value = "";
+    $("eokul-text").value = text2;
     undoable(`${importSummary(lastImport.result)}.`, () => {
       lastImport = null;
+      $("eokul-text").value = "";
       renderEokulNote();
       restore();
     });
@@ -5667,10 +5668,17 @@ Ge\xE7erli puanlar: ${pointsText(c, ", ")}${levels}`)}"><b>K${k + 1}</b><span>${
     }
     importEokul(text2, html);
   };
+  function rosterGrade(s, i, p) {
+    if (s[`manual${p}`]) {
+      const r = evaluations[i]?.[p - 1]?.data?.result;
+      return r === void 0 ? '<span class="muted">\u270E</span>' : `${esc(format(r))} <span class="muted" title="Kriterlerden hesapland\u0131">\u270E</span>`;
+    }
+    return String(s[`p${p}`] ?? "").trim() ? esc(s[`p${p}`]) : '<span class="muted">\u2014</span>';
+  }
   function renderRoster() {
     const list = students(), count = list.filter((s) => !isBlank(s)).length;
     $("roster-title").textContent = count ? `Listedeki \xF6\u011Frenciler (${count})` : "Listedeki \xF6\u011Frenciler";
-    $("roster").innerHTML = list.length ? `<table class="grid roster"><thead><tr><th class="c-idx">#</th><th class="c-no">No</th><th>Ad\u0131 ve soyad\u0131</th><th class="c-act"><span class="sr-only">Sil</span></th></tr></thead><tbody>${list.map((s, i) => `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no"><input data-rfield="no" value="${esc(s.no)}" maxlength="30" inputmode="numeric" placeholder="No" aria-label="${i + 1}. sat\u0131r numara"></td><td><input data-rfield="name" value="${esc(s.name)}" maxlength="150" placeholder="Ad\u0131 ve soyad\u0131" aria-label="${i + 1}. sat\u0131r ad soyad"></td><td class="c-act"><button class="btn icon subtle" data-rremove aria-label="${i + 1}. sat\u0131r\u0131 sil" title="Sil">\xD7</button></td></tr>`).join("")}</tbody></table>` : '<p class="roster-empty">Hen\xFCz \xF6\u011Frenci yok. Yukar\u0131daki kutuya e-Okul listesini yap\u0131\u015Ft\u0131r\u0131n ya da tek tek ekleyin.</p>';
+    $("roster").innerHTML = list.length ? `<table class="grid roster"><thead><tr><th class="c-idx">#</th><th class="c-no">No</th><th>Ad\u0131 ve soyad\u0131</th><th class="c-grade" title="Notlar 3. ad\u0131mda d\xFCzenlenir">1. Perf.</th><th class="c-grade" title="Notlar 3. ad\u0131mda d\xFCzenlenir">2. Perf.</th><th class="c-act"><span class="sr-only">Sil</span></th></tr></thead><tbody>${list.map((s, i) => `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no"><input data-rfield="no" value="${esc(s.no)}" maxlength="30" inputmode="numeric" placeholder="No" aria-label="${i + 1}. sat\u0131r numara"></td><td><input data-rfield="name" value="${esc(s.name)}" maxlength="150" placeholder="Ad\u0131 ve soyad\u0131" aria-label="${i + 1}. sat\u0131r ad soyad"></td>${[1, 2].map((p) => `<td class="c-grade">${rosterGrade(s, i, p)}</td>`).join("")}<td class="c-act"><button class="btn icon subtle" data-rremove aria-label="${i + 1}. sat\u0131r\u0131 sil" title="Sil">\xD7</button></td></tr>`).join("")}</tbody></table>` : '<p class="roster-empty">Hen\xFCz \xF6\u011Frenci yok. Yukar\u0131daki kutuya e-Okul listesini yap\u0131\u015Ft\u0131r\u0131n ya da tek tek ekleyin.</p>';
     markRosterDuplicates();
   }
   var markRosterDuplicates = () => markDuplicates('#roster [data-rfield="no"]');

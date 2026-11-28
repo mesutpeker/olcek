@@ -547,9 +547,10 @@ $('student-dialog').addEventListener('keydown', event => {
 });
 
 // ---------- 2. Student list: e-Okul copy and roster ----------
-// A pasted e-Okul list goes into the roster at once: no extra button to press. The note
-// under the box then says what was taken, lets the teacher pick other grade columns and
-// drop the students the copy does not have; the toast undoes the whole paste.
+// A pasted e-Okul list goes into the roster at once: no extra button to press. The pasted
+// text stays in the box (the next paste replaces it). The note under the box says what was
+// taken, lets the teacher pick other grade columns and drop the students the copy does not
+// have; the toast undoes the whole paste.
 // lastImport: the paste the note describes, with the list before it so the choices can be redone.
 let lastImport = null;
 function tableRows(html) {
@@ -613,8 +614,8 @@ function importEokul(text, html = '') {
   const restore = snapshot();
   lastImport = { classId: ws.activeId, parsed, map: defaultColumns(parsed), before: structuredClone(students()), dropMissing: false };
   if (!applyEokul()) { lastImport = null; renderEokulNote(); $('eokul-text').value = text; return; }
-  $('eokul-text').value = '';
-  undoable(`${importSummary(lastImport.result)}.`, () => { lastImport = null; renderEokulNote(); restore(); });
+  $('eokul-text').value = text;
+  undoable(`${importSummary(lastImport.result)}.`, () => { lastImport = null; $('eokul-text').value = ''; renderEokulNote(); restore(); });
 }
 function openEokul(text, html = '') { showStep(2); importEokul(text, html); }
 // The note under the box: what the last paste did, the grade columns and the students it lacks.
@@ -674,11 +675,16 @@ $('eokul-clipboard').onclick = async () => {
   } catch { $('eokul-error').textContent = 'Pano okunamadı. Kutuya tıklayıp Ctrl + V (Mac’te ⌘ + V) ile yapıştırın.'; $('eokul-text').focus(); return; }
   importEokul(text, html);
 };
-// Editable roster: number and name only; grades are entered in step 3.
+// Editable roster: number and name; the grades are shown here and entered in step 3.
+// A grade computed from criterion scores is marked ✎; a missing one shows a dash.
+function rosterGrade(s, i, p) {
+  if (s[`manual${p}`]) { const r = evaluations[i]?.[p - 1]?.data?.result; return r === undefined ? '<span class="muted">✎</span>' : `${esc(format(r))} <span class="muted" title="Kriterlerden hesaplandı">✎</span>`; }
+  return String(s[`p${p}`] ?? '').trim() ? esc(s[`p${p}`]) : '<span class="muted">—</span>';
+}
 function renderRoster() {
   const list = students(), count = list.filter(s => !isBlank(s)).length;
   $('roster-title').textContent = count ? `Listedeki öğrenciler (${count})` : 'Listedeki öğrenciler';
-  $('roster').innerHTML = list.length ? `<table class="grid roster"><thead><tr><th class="c-idx">#</th><th class="c-no">No</th><th>Adı ve soyadı</th><th class="c-act"><span class="sr-only">Sil</span></th></tr></thead><tbody>${list.map((s, i) => `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no"><input data-rfield="no" value="${esc(s.no)}" maxlength="30" inputmode="numeric" placeholder="No" aria-label="${i + 1}. satır numara"></td><td><input data-rfield="name" value="${esc(s.name)}" maxlength="150" placeholder="Adı ve soyadı" aria-label="${i + 1}. satır ad soyad"></td><td class="c-act"><button class="btn icon subtle" data-rremove aria-label="${i + 1}. satırı sil" title="Sil">×</button></td></tr>`).join('')}</tbody></table>` : '<p class="roster-empty">Henüz öğrenci yok. Yukarıdaki kutuya e-Okul listesini yapıştırın ya da tek tek ekleyin.</p>';
+  $('roster').innerHTML = list.length ? `<table class="grid roster"><thead><tr><th class="c-idx">#</th><th class="c-no">No</th><th>Adı ve soyadı</th><th class="c-grade" title="Notlar 3. adımda düzenlenir">1. Perf.</th><th class="c-grade" title="Notlar 3. adımda düzenlenir">2. Perf.</th><th class="c-act"><span class="sr-only">Sil</span></th></tr></thead><tbody>${list.map((s, i) => `<tr data-id="${esc(s.id)}"><td class="c-idx">${i + 1}</td><td class="c-no"><input data-rfield="no" value="${esc(s.no)}" maxlength="30" inputmode="numeric" placeholder="No" aria-label="${i + 1}. satır numara"></td><td><input data-rfield="name" value="${esc(s.name)}" maxlength="150" placeholder="Adı ve soyadı" aria-label="${i + 1}. satır ad soyad"></td>${[1, 2].map(p => `<td class="c-grade">${rosterGrade(s, i, p)}</td>`).join('')}<td class="c-act"><button class="btn icon subtle" data-rremove aria-label="${i + 1}. satırı sil" title="Sil">×</button></td></tr>`).join('')}</tbody></table>` : '<p class="roster-empty">Henüz öğrenci yok. Yukarıdaki kutuya e-Okul listesini yapıştırın ya da tek tek ekleyin.</p>';
   markRosterDuplicates();
 }
 const markRosterDuplicates = () => markDuplicates('#roster [data-rfield="no"]');
